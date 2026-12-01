@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2e7cf">
-<title>课业墨存 · 徐子祺｜人工智能概论作业两卷</title>
-<meta name="description" content="徐子祺（2662404047）人工智能概论课程作业存稿：卷一为四种 AI Agent 使用手记，卷二为 MLP 学习参数的实现与可视化。">
+<title>课业墨存 · 徐子祺｜人工智能概论作业三卷</title>
+<meta name="description" content="徐子祺（2662404047）人工智能概论课程作业存稿：卷一为四种 AI Agent 使用手记，卷二为 MLP 学习参数的实现与可视化，卷三为扫地机器人应用评估。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -120,6 +120,7 @@
         <a href="index.html" class="on"><span class="num">〇</span>首页</a>
         <a href="homework1.html"><span class="num">壹</span>作业一</a>
         <a href="homework2.html"><span class="num">贰</span>作业二</a>
+        <a href="homework3.html"><span class="num">叁</span>作业三</a>
       </nav>
     </div>
   </header>
@@ -128,10 +129,11 @@
     <div class="wrap hero-in">
       <div>
         <span class="eyebrow">人工智能概论 · 作业存稿</span>
-        <h1>课业<span class="c">两卷</span></h1>
+        <h1>课业<span class="c">三卷</span></h1>
         <p class="lede">
           一卷记「用」：四种 AI Agent 装在桌面上的真实手感。<br>
-          一卷究「理」：一个只有九个参数的小网络，怎样把异或学会。
+          一卷究「理」：一个只有九个参数的小网络，怎样把异或学会。<br>
+          一卷谈「证」：把扫地机器人的「扫得干净」拆成可复核的数。
         </p>
         <div class="meta">
           <span>徐子祺 / 2662404047</span>
@@ -139,7 +141,8 @@
           <span>2026 · 秋</span>
         </div>
         <div style="margin-top:30px;display:flex;gap:12px;flex-wrap:wrap">
-          <a class="btn btn-seal" href="homework2.html">展卷二 · MLP ↘</a>
+          <a class="btn btn-seal" href="homework3.html">展卷三 · 评估 ↘</a>
+          <a class="btn btn-ghost" href="homework2.html">展卷二 · MLP</a>
           <a class="btn btn-ghost" href="homework1.html">展卷一 · Agent</a>
         </div>
       </div>
@@ -151,7 +154,7 @@
           <span class="col">以学<br>为舟</span>
         </div>
         <div class="big-seal">子祺<br>之印</div>
-        <div class="cap">NO. 001 — 002</div>
+        <div class="cap">NO. 001 — 003</div>
       </div>
     </div>
   </section>
@@ -161,8 +164,8 @@
   <section class="volumes wrap" id="volumes">
     <div class="vol-head">
       <div>
-        <span class="eyebrow">THE TWO VOLUMES</span>
-        <h2>两卷，可互相翻阅</h2>
+        <span class="eyebrow">THE THREE VOLUMES</span>
+        <h2>三卷，可互相翻阅</h2>
       </div>
       <span class="mono">顶部导航常驻 · 亦可按 ← → 切换</span>
     </div>
@@ -193,6 +196,19 @@
         <div class="tags"><span>PyTorch</span><span>TensorFlow</span><span>XOR</span><span>反向传播</span><span>可交互实验</span></div>
         <div class="go"><span>展卷二 →</span><em>MLP · LIVE LAB</em></div>
       </a>
+
+      <a class="vol sheet" href="homework3.html">
+        <div class="vol-top">
+          <span class="vol-no">卷 叁</span>
+          <span class="vol-date">2026 . 12</span>
+        </div>
+        <h3>把「扫得干净」拆成可复核的数</h3>
+        <p class="desc">
+          照课堂 FMR / FNMR 的评估思路，把扫地机器人的覆盖拆成漏扫与误走两类错误。三种导航策略在浏览器里真实跑，实时算覆盖率与重复率，再对齐国标与公开实测数据，看一个百分比该怎么读。
+        </p>
+        <div class="tags"><span>应用评估</span><span>覆盖率</span><span>导航策略</span><span>国标口径</span><span>可交互实验</span></div>
+        <div class="go"><span>展卷三 →</span><em>ROBOT VACUUM EVALUATION</em></div>
+      </a>
     </div>
   </section>
 
@@ -202,19 +218,19 @@
     <div class="vol-head">
       <div>
         <span class="eyebrow">HOW TO READ</span>
-        <h2>怎么翻这两卷</h2>
+        <h2>怎么翻这三卷</h2>
       </div>
     </div>
     <div class="guide-grid">
       <div>
         <span class="n">一</span>
-        <h4>两卷随时互切</h4>
-        <p>每一页顶部都留着「首页 / 作业一 / 作业二」，也可以直接用键盘左右方向键翻卷；页尾还有换卷入口。</p>
+        <h4>三卷随时互切</h4>
+        <p>每一页顶部都留着「首页 / 作业一 / 作业二 / 作业三」，也可以直接用键盘左右方向键翻卷；页尾还有换卷入口。</p>
       </div>
       <div>
         <span class="n">二</span>
         <h4>实验台是能动手的</h4>
-        <p>卷二的训练台不是录像：可以播放、暂停、单步、改学习率、换初始权重，决策边界与损失曲线都是当场算出来的。</p>
+        <p>卷二的训练台可以播放、暂停、单步、改学习率、换初始权重；卷三的导航实验台能切换三种策略与两种比较口径，覆盖率与重复率都是当场算出来的。</p>
       </div>
       <div>
         <span class="n">三</span>
@@ -244,7 +260,7 @@
 document.addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select')) return;
   if (e.key === 'ArrowRight') location.href = 'homework1.html';
-  if (e.key === 'ArrowLeft')  location.href = 'homework2.html';
+  if (e.key === 'ArrowLeft')  location.href = 'homework3.html';
 });
 // 滚动出现
 const io = new IntersectionObserver(es => es.forEach(en => {

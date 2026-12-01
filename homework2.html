@@ -185,6 +185,7 @@ pre.code .s5{border-left-color:#6b4c6b}
         <a href="index.html"><span class="num">〇</span>首页</a>
         <a href="homework1.html"><span class="num">壹</span>作业一</a>
         <a href="homework2.html" class="on"><span class="num">贰</span>作业二</a>
+        <a href="homework3.html"><span class="num">叁</span>作业三</a>
       </nav>
     </div>
   </header>
@@ -560,12 +561,12 @@ pre.code .s5{border-left-color:#6b4c6b}
       <a href="homework1.html">
         <span class="k">PREV · 卷壹</span>
         <span class="t">四种 Agent，一张工作台</span>
-        <span class="arw">→ 回到 Agent 手记</span>
+        <span class="arw">← 回到 Agent 手记</span>
       </a>
-      <a href="index.html">
-        <span class="k">INDEX</span>
-        <span class="t">回到首页</span>
-        <span class="arw">↑ 两卷索引</span>
+      <a href="homework3.html">
+        <span class="k">NEXT · 卷叁</span>
+        <span class="t">把「扫得干净」拆成可复核的数</span>
+        <span class="arw">→ 扫地机器人评估</span>
       </a>
     </div>
   </section>
@@ -1386,7 +1387,7 @@ print(tf.cast(prob >= 0.5, tf.int32).numpy().ravel())`;
 document.addEventListener('keydown', e => {
   if (e.target.matches('input,textarea')) return;
   if (e.key === 'ArrowLeft') location.href = 'homework1.html';
-  if (e.key === 'ArrowRight') location.href = 'index.html';
+  if (e.key === 'ArrowRight') location.href = 'homework3.html';
 });
 </script>
 </body>
