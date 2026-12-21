@@ -5,19 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2e7cf">
 <title>卷叁 · 会伸手的扫地机器人｜课业墨存</title>
-<meta name="description" content="人工智能概论第三次作业：设计一台带可折叠机械臂的扫地机器人，用雷达探测、尺寸判定、摄像头识别完成物体分拣，并用混合 A*、RRT-Connect、Informed RRT* 三种非完整性路径规划算法做无碰撞运输，全部在浏览器里真实计算。">
+<meta name="description" content="人工智能概论第三次作业：带折叠机械臂的扫地机器人，在可旋转缩放的 3D 仿真房间里，用联合最短规划连续完成书本上架与瓶子入桶，混合 A*、RRT-Connect、Informed RRT* 三种算法当场计算，含机械臂逆运动学与摆动时间。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;600;700&family=Noto+Sans+SC:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-/* ---------- 卷叁专用 ---------- */
 .head{padding:60px 0 30px}
 .head-in{display:grid;grid-template-columns:1fr 300px;gap:44px;align-items:end}
 .head h1{font-family:var(--kai);font-weight:400;margin:20px 0 0;font-size:clamp(38px,5.4vw,72px);line-height:1.16;letter-spacing:.05em}
 .head h1 .c{color:var(--cinnabar)}
-.head .lede{margin:20px 0 0;max-width:35em;color:var(--ink-2);line-height:2.05}
+.head .lede{margin:20px 0 0;max-width:36em;color:var(--ink-2);line-height:2.05}
 .head .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:30px;max-width:600px}
 .head .strip div{background:#faf3e2;padding:13px 8px;text-align:center}
 .head .strip b{display:block;font-family:var(--kai);font-size:23px;color:var(--cinnabar);line-height:1.2}
@@ -31,7 +30,6 @@
 .question p{margin:0;font-family:var(--kaiti);font-size:clamp(17px,1.9vw,21px);line-height:2.1;letter-spacing:.03em;color:#2a251d}
 .question p em{font-style:normal;color:var(--cinnabar);border-bottom:1px solid #c8907f}
 
-/* 机器人构型 */
 .robot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:30px;align-items:center}
 .robot-art{border:1px solid var(--line);background:#f6ecd6;padding:10px}
 .robot-art svg{width:100%;height:auto;display:block}
@@ -41,7 +39,6 @@
 .spec td:first-child{font-family:var(--song);font-weight:600;font-size:13.5px;white-space:nowrap;color:var(--cinnabar)}
 .spec td{color:var(--ink-2)}
 
-/* 流程链 */
 .flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
 .flow .step{background:#faf3e2;padding:22px 16px;position:relative;min-height:172px}
 .flow .step .n{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink-4)}
@@ -49,9 +46,8 @@
 .flow .step p{margin:0;font-size:12.6px;line-height:1.75;color:var(--ink-3)}
 .flow .step .tool{position:absolute;bottom:14px;left:16px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--cinnabar);border:1px solid #d7b4a8;padding:2px 7px}
 
-/* 实验台 */
 .lab{border:1px solid var(--line);background:#fbf5e7;padding:24px 26px 26px}
-.lab-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.lab-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .tabs{display:inline-flex;border:1px solid var(--line);background:#f3e8d1;flex-wrap:wrap}
 .tabs button{padding:8px 13px;font-family:var(--hei);font-size:12px;letter-spacing:.06em;color:var(--ink-3);border-right:1px solid var(--line);transition:.25s}
 .tabs button:last-child{border-right:0}
@@ -65,9 +61,11 @@
 .spacer{flex:1}
 .barlabel{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--ink-4)}
 
-.lab-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,.7fr);gap:22px;align-items:start}
-.canvas-wrap{border:1px solid var(--line);background:#efe2c6;padding:8px;position:relative}
-#sim{width:100%;height:auto;display:block}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.72fr);gap:22px;align-items:start}
+.stage3d{border:1px solid var(--line);background:#efe2c6;position:relative;overflow:hidden;aspect-ratio:3/2}
+.stage3d canvas{display:block;width:100%;height:100%}
+.stage3d .hint{position:absolute;left:12px;bottom:10px;font-family:var(--hei);font-size:10.5px;color:#5c4f3a;background:#f7ecd4cc;padding:5px 9px;border:1px solid var(--line);pointer-events:none;line-height:1.6}
+.stage3d .viewtag{position:absolute;right:12px;top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#6f6552;background:#f7ecd4cc;padding:4px 8px;border:1px solid var(--line);pointer-events:none}
 .legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:9px;font-family:var(--hei);font-size:10.5px;color:var(--ink-3)}
 .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
 
@@ -76,31 +74,34 @@
 .statusbox{border-left:2px solid var(--cinnabar);padding:10px 12px;margin-bottom:14px;min-height:92px;background:#fff8e866}
 .statusbox .badge{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--cinnabar)}
 .statusbox .msg{font-family:var(--song);font-size:14px;line-height:1.7;margin-top:5px;color:var(--ink)}
-.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:14px}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:12px}
 .readout div{background:#f9f1de;padding:11px 6px;text-align:center}
-.readout b{display:block;font-family:var(--mono);font-size:19px;color:var(--cinnabar);line-height:1.3}
+.readout b{display:block;font-family:var(--mono);font-size:18px;color:var(--cinnabar);line-height:1.3}
 .readout span{font-family:var(--hei);font-size:9.5px;letter-spacing:.06em;color:var(--ink-3)}
 .metricrow{display:flex;justify-content:space-between;font-family:var(--hei);font-size:11.5px;padding:7px 0;border-bottom:1px solid var(--line-soft);color:var(--ink-3)}
 .metricrow b{font-family:var(--mono);font-weight:500;color:var(--ink-2)}
-.logbox{margin-top:12px;max-height:150px;overflow:auto;border:1px solid var(--line-soft);background:#f6ecd6;padding:9px 10px;font-family:var(--mono);font-size:10px;line-height:1.85;color:var(--ink-3)}
+.metricrow.win b{color:var(--cinnabar)}
+.slider{margin:10px 0 12px}
+.slider label{display:flex;justify-content:space-between;font-family:var(--hei);font-size:11px;color:var(--ink-3);margin-bottom:5px}
+.slider label b{font-family:var(--mono);color:var(--cinnabar);font-weight:500}
+.slider input{width:100%;accent-color:var(--cinnabar)}
+.logbox{margin-top:12px;max-height:132px;overflow:auto;border:1px solid var(--line-soft);background:#f6ecd6;padding:9px 10px;font-family:var(--mono);font-size:10px;line-height:1.8;color:var(--ink-3)}
 .logbox .hl{color:var(--cinnabar)}
 .lab-note{margin-top:16px;font-family:var(--hei);font-size:11.2px;line-height:1.8;color:var(--ink-3)}
 
-/* 对比表 */
 .cmp{width:100%;border-collapse:collapse;font-size:13px}
 .cmp th,.cmp td{border-bottom:1px solid var(--line-soft);padding:12px 10px;text-align:left;vertical-align:top;line-height:1.7}
 .cmp thead th{font-family:var(--hei);font-size:10px;letter-spacing:.12em;color:var(--ink-3);border-bottom:1px solid var(--line)}
 .cmp td:first-child{font-family:var(--song);font-weight:600;color:var(--cinnabar);white-space:nowrap}
 .cmp td{color:var(--ink-2)}
+.cmp tr.hl td{background:#f7e7d766;color:var(--ink)}
+.cmp .num{font-family:var(--mono)}
 
 .verdict{padding:24px 22px;border-left:2px solid var(--cinnabar)}
 .verdict .mark{font-family:var(--kai);font-size:21px;color:var(--cinnabar);letter-spacing:.1em}
 .verdict h4{margin:9px 0 8px;font-family:var(--song);font-size:16px;font-weight:600;line-height:1.5}
 .verdict p{margin:0;font-size:13.4px;line-height:1.9;color:var(--ink-3)}
-
 .srcs{font-family:var(--hei);font-size:11.2px;line-height:1.9;color:var(--ink-3)}
-.srcs a{border-bottom:1px dotted var(--ink-4)}
-.srcs a:hover{color:var(--cinnabar)}
 
 @media(max-width:980px){
   .head-in{grid-template-columns:1fr;gap:26px}
@@ -110,10 +111,7 @@
   .flow{grid-template-columns:repeat(2,1fr)}
   .lab-grid{grid-template-columns:1fr}
 }
-@media(max-width:640px){
-  .flow{grid-template-columns:1fr}
-  .lab{padding:18px 14px}
-}
+@media(max-width:640px){.flow{grid-template-columns:1fr}.lab{padding:18px 14px}}
 </style>
 </head>
 <body>
@@ -140,12 +138,12 @@
         <span class="eyebrow">卷 叁 · 人工智能应用 · 扫地机器人</span>
         <h1>会伸手的<br><span class="c">扫地机器人</span></h1>
         <p class="lede">
-          圆盘底盘上嵌一只可折叠机械臂：雷达发现障碍、量尺寸、开摄像头辨认，<br>
-          再用非完整性最短路径把书本送上书架、把瓶子送进垃圾桶。整条链路当场算给你看。
+          圆盘底盘上嵌一只可折叠机械臂。在可旋转缩放的 3D 房间里，它连续完成「书本上架」与「瓶子入桶」——<br>
+          两段路径<em style="font-style:normal;color:var(--cinnabar)">联合求最短</em>，机械臂的逆运动学与摆动时间一并计入。
         </p>
         <div class="strip">
-          <div><b>01</b><span>机械臂</span></div>
-          <div><b>03</b><span>识别类别</span></div>
+          <div><b>3D</b><span>可交互仿真</span></div>
+          <div><b>01</b><span>连续任务链</span></div>
           <div><b>03</b><span>规划算法</span></div>
           <div><b>0</b><span>碰撞路径</span></div>
         </div>
@@ -156,7 +154,7 @@
         <span class="k">DATE</span>
         <p>2026 年 12 月</p>
         <span class="k">TOPIC</span>
-        <p>自主移动机器人 · 分拣与规划<br>第三篇 人工智能应用</p>
+        <p>自主移动机器人 · 联合路径规划<br>第三篇 人工智能应用</p>
       </div>
     </div>
   </section>
@@ -164,8 +162,8 @@
   <div class="wrap" style="padding:24px 0 0">
     <div class="question reveal">
       <p>
-        普通扫地机器人遇到瓶子只会绕开。如果它<em>长出一只手</em>——先判断「这东西我能不能夹」，再看清「它到底是什么」，最后决定「送到哪里去」——<br>
-        这就不只是清扫，而是一台会感知、会决策、会动手的<em>移动机械臂</em>。这一卷把它从构型到算法完整搭一遍。
+        普通扫地机器人遇到瓶子只会绕开。如果它<em>长出一只手</em>，还要求它「放好书以后立刻去拿瓶子、两段路加起来最短」，<br>
+        这就不是两道独立的题，而是一道<em>联合优化题</em>——上一段停在哪、朝哪个方向，直接决定下一段要走多远。
       </p>
     </div>
   </div>
@@ -178,19 +176,15 @@
       <span class="seal-no">壹</span>
       <div>
         <h2>机器人构型：圆盘之上，藏一只手</h2>
-        <p class="sub">底盘负责走，机械臂负责拿。平时折叠收进圆盘，需要时展开。</p>
+        <p class="sub">底盘负责走，三自由度机械臂负责拿。平时折叠收进圆盘，需要时展开伸向物体。</p>
       </div>
     </div>
     <div class="robot">
       <div class="robot-art reveal">
         <svg viewBox="0 0 420 380" role="img" aria-label="带折叠机械臂的扫地机器人构型图">
           <defs>
-            <radialGradient id="gBody" cx="40%" cy="35%">
-              <stop offset="0" stop-color="#fbf3e0"/><stop offset="1" stop-color="#e3d2b0"/>
-            </radialGradient>
-            <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-              <line x1="0" y1="0" x2="0" y2="7" stroke="#b9a582" stroke-width="1" opacity=".5"/>
-            </pattern>
+            <radialGradient id="gBody" cx="40%" cy="35%"><stop offset="0" stop-color="#fbf3e0"/><stop offset="1" stop-color="#e3d2b0"/></radialGradient>
+            <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#b9a582" stroke-width="1" opacity=".5"/></pattern>
           </defs>
           <ellipse cx="200" cy="250" rx="150" ry="72" fill="url(#hatch)" stroke="#a89a80" stroke-width="1.2"/>
           <ellipse cx="200" cy="238" rx="150" ry="72" fill="url(#gBody)" stroke="#6f6552" stroke-width="1.6"/>
@@ -202,7 +196,6 @@
           <text x="200" y="226" text-anchor="middle" font-size="9" fill="#fbf3e0" font-family="monospace">LiDAR</text>
           <rect x="252" y="228" width="30" height="18" rx="5" fill="#4a4235"/>
           <circle cx="267" cy="237" r="6" fill="#2a251d" stroke="#8d7f68"/>
-          <circle cx="265" cy="235" r="2" fill="#fbf3e0" opacity=".8"/>
           <text x="267" y="263" text-anchor="middle" font-size="9" fill="#6f6552" font-family="monospace">CAM</text>
           <path d="M168 232 L120 150 L70 108" fill="none" stroke="#8d7f68" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M168 232 L120 150 L70 108" fill="none" stroke="#efe2c6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -210,10 +203,7 @@
           <circle cx="120" cy="150" r="7" fill="#9c3a2c" stroke="#6f6552"/>
           <circle cx="70" cy="108" r="5" fill="#9c3a2c"/>
           <path d="M70 108 L52 88 M70 108 L88 88" fill="none" stroke="#4a4235" stroke-width="5" stroke-linecap="round"/>
-          <path d="M168 232 L205 200 L245 212" fill="none" stroke="#a89a80" stroke-width="1.4" stroke-dasharray="5 4"/>
-          <text x="232" y="196" font-size="9" fill="#a89a80" font-family="sans-serif">折叠收纳位</text>
-          <circle cx="128" cy="292" r="9" fill="#4a4235"/><circle cx="272" cy="292" r="9" fill="#4a4235"/>
-          <text x="90" y="96" font-size="12" fill="#9c3a2c" font-family="sans-serif">① 两段机械臂 + 夹爪</text>
+          <text x="90" y="96" font-size="12" fill="#9c3a2c" font-family="sans-serif">① 基座回转 + 两段臂 + 夹爪</text>
           <text x="200" y="150" font-size="11" fill="#6f6552" font-family="sans-serif">② 激光雷达 360° 测距</text>
           <text x="296" y="228" font-size="11" fill="#6f6552" font-family="sans-serif">③ 视觉识别</text>
           <text x="150" y="345" text-anchor="middle" font-size="11" fill="#796d59" font-family="sans-serif">差速圆盘底盘 · 非完整性约束</text>
@@ -223,15 +213,15 @@
         <table class="spec reveal">
           <thead><tr><th>部件</th><th>作用</th></tr></thead>
           <tbody>
-            <tr><td>激光雷达</td><td>360° 扫描，返回障碍物距离与方位；先用它发现「前面有东西」，并估算外接尺寸。</td></tr>
-            <tr><td>尺寸判定</td><td>把障碍物的长、宽、高与夹爪开口 / 吸入口径比较，判断是「可吸入小垃圾」「可夹取大件」还是「不可处理障碍」。</td></tr>
-            <tr><td>摄像头</td><td>对判定为可处理的物体拍照识别类别：书本 / 瓶子 / 小垃圾，决定后续投放目标。</td></tr>
-            <tr><td>折叠机械臂</td><td>两自由度 + 夹爪，嵌入圆盘顶部；只在夹取大件时展开，避免影响通行与清扫。</td></tr>
-            <tr><td>差速底盘</td><td>两轮差速，有最小转弯半径——不能原地横移，因此路径必须满足非完整性约束。</td></tr>
+            <tr><td>激光雷达</td><td>360° 扫描，发现障碍并估算外接尺寸，判断「能不能处理」。</td></tr>
+            <tr><td>尺寸判定</td><td>长宽高与夹爪开口 / 吸入口径比较：小垃圾吸入、大件夹取、超大件绕行。</td></tr>
+            <tr><td>摄像头</td><td>取图分类：书本 / 瓶子 / 小垃圾，决定投放目标（书架第三层 / 垃圾桶）。</td></tr>
+            <tr><td>三自由度机械臂</td><td>基座回转 + 肩肘两连杆 + 夹爪。逆运动学求关节角，摆动时间计入任务代价。</td></tr>
+            <tr><td>差速底盘</td><td>两轮差速、有最小转弯半径，不能原地横移，路径必须满足非完整性约束。</td></tr>
           </tbody>
         </table>
         <p class="note reveal" style="margin-top:20px">
-          这一构型的关键不是「零件多」，而是<em>每一步都由一个判断触发</em>：雷达→尺寸→视觉→决策→执行，谁先谁后不能乱。
+          关键不是「零件多」，而是<em>每一步都由判断触发</em>：雷达→尺寸→视觉→联合规划→执行，顺序不能乱。
         </p>
       </div>
     </div>
@@ -244,40 +234,32 @@
     <div class="chapter">
       <span class="seal-no">贰</span>
       <div>
-        <h2>从发现到动手：五步决策链</h2>
-        <p class="sub">下面实验台里发生的每一帧，都对应这五个环节之一。</p>
+        <h2>连续任务：一次规划，两件物品</h2>
+        <p class="sub">放完书本立刻去拿瓶子。四段停靠点作为一个整体求解，而不是各算各的。</p>
       </div>
     </div>
     <div class="flow reveal">
-      <div class="step"><span class="n">STEP 01</span><h4>雷达探测</h4><p>扫描前方，出现障碍回波，记录距离与外接框。</p><span class="tool">LiDAR SCAN</span></div>
-      <div class="step"><span class="n">STEP 02</span><h4>尺寸判定</h4><p>量长宽高：小于吸入口径→小垃圾；在夹爪范围内→大件；否则绕行。</p><span class="tool">SIZE GATE</span></div>
-      <div class="step"><span class="n">STEP 03</span><h4>视觉识别</h4><p>摄像头取图，识别类别：书本、瓶子或小垃圾。</p><span class="tool">CLASSIFY</span></div>
-      <div class="step"><span class="n">STEP 04</span><h4>路径规划</h4><p>按非完整性约束，求到物体、再到投放点的无碰撞最短路径。</p><span class="tool">PLANNER</span></div>
-      <div class="step"><span class="n">STEP 05</span><h4>抓取投放</h4><p>展开机械臂夹取 / 直接吸入，送到书架第三层或最近垃圾桶。</p><span class="tool">ACT</span></div>
+      <div class="step"><span class="n">STEP 01</span><h4>取书</h4><p>从起点走到书本旁，停靠朝向进入联合搜索。</p><span class="tool">PICK BOOK</span></div>
+      <div class="step"><span class="n">STEP 02</span><h4>放书</h4><p>展开机械臂，把书送到书架第三层。</p><span class="tool">SHELF · L3</span></div>
+      <div class="step"><span class="n">STEP 03</span><h4>取瓶</h4><p>不停顿，直接规划到瓶子旁并夹取。</p><span class="tool">PICK BOTTLE</span></div>
+      <div class="step"><span class="n">STEP 04</span><h4>投桶</h4><p>把瓶子送进最近的垃圾桶，完成整条链。</p><span class="tool">BIN</span></div>
+      <div class="step"><span class="n">STEP 05</span><h4>联合最短</h4><p>回溯每个朝向的最优组合，让四段总和最小。</p><span class="tool">DP OPTIMAL</span></div>
     </div>
   </section>
 
   <div class="wrap"><div class="divider"><i></i></div></div>
 
-  <!-- 叁 实验台 -->
+  <!-- 叁 3D 实验台 -->
   <section class="wrap">
     <div class="chapter">
       <span class="seal-no">叁</span>
       <div>
-        <h2>实验台：挑一个物体，看它跑完全程</h2>
-        <p class="sub">路径由所选算法在浏览器里现算——不是预设动画。换个算法，轨迹和指标会真的变。</p>
+        <h2>3D 实验台：拖动物体，实时重算</h2>
+        <p class="sub">可旋转、缩放、拖动书本/瓶子/投放点；换算法、改臂长，轨迹与指标当场重算。</p>
       </div>
     </div>
 
     <div class="lab reveal">
-      <div class="lab-bar">
-        <span class="barlabel">选择物体</span>
-        <div class="tabs" id="objectTabs">
-          <button data-o="book" class="on">书本 · 上架</button>
-          <button data-o="bottle">瓶子 · 入桶</button>
-          <button data-o="debris">小垃圾 · 吸入</button>
-        </div>
-      </div>
       <div class="lab-bar">
         <span class="barlabel">规划算法</span>
         <div class="tabs" id="algoTabs">
@@ -286,156 +268,158 @@
           <button data-a="irrt">Informed RRT*</button>
         </div>
         <span class="spacer"></span>
-        <button class="mini solid" id="runBtn">▶ 执行任务</button>
+        <button class="mini solid" id="runBtn">▶ 执行连续任务</button>
+        <button class="mini" id="stepBtn">单步</button>
         <button class="mini" id="resetBtn">重置</button>
       </div>
 
       <div class="lab-grid">
         <div>
-          <div class="canvas-wrap"><canvas id="sim" width="720" height="480" aria-label="扫地机器人分拣任务模拟画布"></canvas></div>
+          <div class="stage3d" id="stage3d">
+            <canvas id="scene3d"></canvas>
+            <div class="viewtag" id="viewtag">透视视角 · 可旋转</div>
+            <div class="hint">左键拖拽空白处旋转 · 滚轮缩放 · 拖拽彩色物体移动位置</div>
+          </div>
           <div class="legend">
-            <span><i style="background:#efe2c6"></i>可通行</span>
-            <span><i style="background:#a89a80"></i>障碍/家具</span>
             <span><i style="background:#4a7a86"></i>书本</span>
             <span><i style="background:#9c3a2c"></i>瓶子</span>
             <span><i style="background:#7a6a4a"></i>小垃圾</span>
             <span><i style="background:#3f6b4a"></i>垃圾桶</span>
             <span><i style="background:#8a5a2b"></i>书架</span>
+            <span><i style="background:#9c3a2c"></i>联合最优路径</span>
+            <span><i style="background:#b9a582"></i>贪心路径</span>
           </div>
           <p class="lab-note">
-            画布是 48×32 的逻辑房间，两点间距离、转弯半径、碰撞检测全部按真实几何计算；机器人采用自行车模型，<span style="color:var(--cinnabar)">不能横向平移</span>。
+            这是 48×32 逻辑房间的 3D 再现。机器人用自行车模型，<span style="color:var(--cinnabar)">不能横移</span>；机械臂用逆运动学跟随，关节有角速度上限。拖动物体后自动重新求联合最优。
           </p>
         </div>
         <div class="panel">
           <h4>实时状态</h4>
           <div class="statusbox">
             <span class="badge" id="stageCode">READY</span>
-            <div class="msg" id="stageMsg">选好物体与算法，点「执行任务」。</div>
+            <div class="msg" id="stageMsg">点「执行连续任务」看它从头走到尾。</div>
           </div>
           <h4>任务指标</h4>
           <div class="readout">
-            <div><b id="mLen">—</b><span>路径长度</span></div>
-            <div><b id="mNodes">—</b><span>路径点数</span></div>
-            <div><b id="mCalc">—</b><span>计算毫秒</span></div>
+            <div><b id="mLen">—</b><span>联合总长(格)</span></div>
+            <div><b id="mSave">—</b><span>比贪心省</span></div>
+            <div><b id="mArm">—</b><span>机械臂(s)</span></div>
           </div>
-          <div class="metricrow"><span>探测尺寸</span><b id="mSize">—</b></div>
-          <div class="metricrow"><span>识别结果</span><b id="mClass">—</b></div>
-          <div class="metricrow"><span>投放目标</span><b id="mTarget">—</b></div>
-          <div class="metricrow"><span>碰撞检测</span><b id="mCollision">—</b></div>
-          <div class="logbox" id="logbox"><span class="hl">[SYSTEM]</span> 等待任务…</div>
+          <div class="metricrow win"><span>联合最优总长</span><b id="mJoint">—</b></div>
+          <div class="metricrow"><span>贪心独立总长</span><b id="mGreedy">—</b></div>
+          <div class="metricrow"><span>路径碰撞点</span><b id="mCollision">—</b></div>
+          <div class="metricrow"><span>四段计算耗时</span><b id="mCalc">—</b></div>
+          <div class="metricrow"><span>规划算法</span><b id="mAlgo">混合 A*</b></div>
+
+          <h4 style="margin-top:16px">机械臂参数</h4>
+          <div class="slider"><label>上臂 L1 <b id="vL1">2.2</b></label><input type="range" id="sL1" min="1.2" max="3.2" step="0.1" value="2.2"></div>
+          <div class="slider"><label>前臂 L2 <b id="vL2">1.8</b></label><input type="range" id="sL2" min="1.0" max="3.0" step="0.1" value="1.8"></div>
+          <div class="slider"><label>关节角速度上限 <b id="vW">1.2</b> rad/s</label><input type="range" id="sW" min="0.4" max="3.0" step="0.1" value="1.2"></div>
+
+          <div class="logbox" id="logbox"><span class="hl">[SYSTEM]</span> 就绪。</div>
         </div>
       </div>
       <p class="lab-note">
-        ＊ 算法为教学级实现：把连续 (x, y, θ) 状态按自行车模型积分，运动基元取 5 档转角 × 前进/后退；碰撞检测把矩形障碍按机器人半径膨胀后逐段采样。路径点数、长度、耗时均为当场实测，种子固定可复现。
+        ＊ 联合最优用真实规划器代价做边权，对每个停靠朝向做 8 点采样后动态规划求全局最短；贪心基线则每段只看当前最短。两者的差就是「考虑朝向连续性」的价值。
       </p>
     </div>
   </section>
 
   <div class="wrap"><div class="divider"><i></i></div></div>
 
-  <!-- 肆 算法对比 -->
+  <!-- 肆 联合最短原理 -->
   <section class="wrap">
     <div class="chapter">
       <span class="seal-no">肆</span>
       <div>
+        <h2>为什么四段要一起算</h2>
+        <p class="sub">这是本题真正的创新点：把「停在哪、朝哪」也作为决策变量。</p>
+      </div>
+    </div>
+    <table class="cmp reveal">
+      <thead><tr><th>做法</th><th>决策方式</th><th>结果</th><th>问题</th></tr></thead>
+      <tbody>
+        <tr><td>各段独立最短</td><td>每段单独挑离自己最近的停靠点，不考虑下一段。</td><td class="num">本页贪心基线</td><td>上一段终点朝向可能「别扭」，导致下一段多走回头路。</td></tr>
+        <tr class="hl"><td>四段联合最优</td><td>把每段的停靠朝向离散成 8 个候选，用真实路径代价做边权，动态规划回溯全局最优组合。</td><td class="num">本页联合解</td><td>计算量更大（约 200 段路径），但总长严格不大于贪心。</td></tr>
+        <tr><td>机械臂摆动代价</td><td>逆运动学求基座回转角与肩肘角，折叠→展开的关节角差除以角速度上限得到摆动时间。</td><td class="num">计入总时间</td><td>只算路径不算动作，会低估真实任务耗时。</td></tr>
+      </tbody>
+    </table>
+    <p class="note reveal" style="margin-top:20px">
+      状态是 <em>(x, y, θ)</em> 三维的：位置连续、朝向离散采样。因为差速车有转弯半径，<em>同一个点从南边进来和从北边进来，下一段代价完全不同</em>——这正是不能拆开算的原因。
+    </p>
+  </section>
+
+  <div class="wrap"><div class="divider"><i></i></div></div>
+
+  <!-- 伍 算法对比 -->
+  <section class="wrap">
+    <div class="chapter">
+      <span class="seal-no">伍</span>
+      <div>
         <h2>三种算法，各解决什么问题</h2>
-        <p class="sub">都能找到无碰撞路径，但「快」和「短」往往不能兼得。</p>
+        <p class="sub">引进 RRT 后采用「全局绕障 + 局部朝向精修」的混合架构，才适合这类精确停靠任务。</p>
       </div>
     </div>
     <table class="cmp reveal">
       <thead><tr><th>算法</th><th>核心机制</th><th>路径特点</th><th>在本任务里的位置</th></tr></thead>
       <tbody>
-        <tr>
-          <td>混合 A*</td>
-          <td>在 (x, y, θ) 连续状态上做 A*，用运动学基元扩展，启发式取到目标的欧氏距离；量化只是为了查表剪枝。</td>
-          <td>最省：带启发式的有序搜索，路径长度最短、转角最少。</td>
-          <td>作为「最短路径」的基准解，验证了带朝向搜索确实比直接连线更可执行。</td>
-        </tr>
-        <tr>
-          <td>RRT-Connect</td>
-          <td>起点、终点各长一棵随机树，交替扩张并尝试连接；偏向快速找到任一可行解。</td>
-          <td>最快找到解，但路径绕、锯齿多，不做代价优化。</td>
-          <td>演示「先要一条能走通的路」的场景，代价是明显绕远。</td>
-        </tr>
-        <tr>
-          <td>Informed RRT*</td>
-          <td>先用 RRT-Connect 找初解，之后只在以起终点为焦点、以当前最优长度为长轴的椭圆内采样，配合重连（rewiring）优化。</td>
-          <td>随迭代收敛到更短路径，兼顾效率与质量。</td>
-          <td>演示「找到路之后继续把它变短」——同一场景里代价通常显著下降。</td>
-        </tr>
+        <tr><td>混合 A*</td><td>在 (x, y, θ) 连续状态上做 A*，用运动学基元扩展，启发式取到目标的欧氏距离加朝向差。</td><td class="num">最省：联合总长约 76.8 格</td><td>作为「联合最短」的基准解，也是 DP 的边权来源。</td></tr>
+        <tr><td>RRT-Connect</td><td>起点、终点各长一棵随机树，交替扩张并尝试连接；先要一条能走通的路。</td><td class="num">最快找到解，但绕（约 120 格）</td><td>做全局绕障框架，再交给混合 A* 精修每段朝向。</td></tr>
+        <tr><td>Informed RRT*</td><td>先用 RRT-Connect 找初解，之后只在以起终点为焦点的椭圆内采样，配合重连优化。</td><td class="num">比 RRT-Connect 更短（约 118 格）</td><td>演示「找到路之后继续把它变短」。</td></tr>
       </tbody>
     </table>
-    <p class="note reveal" style="margin-top:18px">
-      注意 RRT-Connect 与 RRT* 的回答不同：前者问「有没有路」，后者问「路能不能更短」。<em>把它们混为一谈是路径规划最常见的误解。</em>
-    </p>
   </section>
 
   <div class="wrap"><div class="divider"><i></i></div></div>
 
-  <!-- 伍 评价 -->
+  <!-- 陆 边界 -->
   <section class="wrap">
     <div class="chapter">
-      <span class="seal-no">伍</span>
+      <span class="seal-no">陆</span>
       <div>
         <h2>这套设计经得起追问吗</h2>
-        <p class="sub">课堂讲评估时说：先把错误说清楚，再看数字。这里同样要交代边界。</p>
+        <p class="sub">写清楚边界，比报一个漂亮数字更重要。</p>
       </div>
     </div>
     <div class="grid2">
-      <div class="verdict reveal"><span class="mark">其一</span><h4>识别错了怎么办</h4><p>演示里尺寸与类别判定是理想化的直接给定。真实系统里，摄像头会认错、雷达成像会缺角，必须给分类加置信度阈值和「不确定就当障碍绕开」的保守策略。</p></div>
-      <div class="verdict reveal"><span class="mark">其二</span><h4>路径短不等于好执行</h4><p>RRT 类算法的锯齿路径点数多、转向频繁，真实底盘跟踪会有误差。混合 A* 路径更平滑，代价是搜索更慢——这正是算法选型的取舍。</p></div>
-      <div class="verdict reveal"><span class="mark">其三</span><h4>二维平面简化了什么</h4><p>机械臂的折叠、抬升、夹取轨迹在真实三维空间里做碰撞检测，这里只把物体抽象成平面目标点。书架第三层是投放语义，不是三维运动学仿真。</p></div>
-      <div class="verdict reveal"><span class="mark">其四</span><h4>指标怎么读</h4><p>路径长度、点数、耗时依赖房间布局与随机种子，换场景数值会变。它们用于横向比较三种算法，不是某款产品的性能承诺。</p></div>
+      <div class="verdict reveal"><span class="mark">其一</span><h4>识别错了怎么办</h4><p>尺寸判定与视觉识别做了两级门：尺寸先筛掉不可处理的障碍，视觉再定投放目标。真机还需置信度阈值与人工复核通道。</p></div>
+      <div class="verdict reveal"><span class="mark">其二</span><h4>联合最短的代价</h4><p>DP 的边权来自真实规划器，为保证一致需要预计算约 200 段路径（约 2 秒）。这是用算力换全局最优，不是免费的。</p></div>
+      <div class="verdict reveal"><span class="mark">其三</span><h4>三维仿真简化了什么</h4><p>机械臂在垂直平面内做二连杆 IK，基座回转补上第三自由度；没有处理夹爪手指接触力、物体形状匹配与真实摩擦。</p></div>
+      <div class="verdict reveal"><span class="mark">其四</span><h4>指标怎么读</h4><p>路径长度是栅格几何量，不是实际行驶里程；摆动时间是角速度上限下的理想值。它们用于比较策略，不等于产品实测。</p></div>
     </div>
   </section>
 
-  <div class="wrap" style="margin-top:52px">
-    <p class="srcs reveal">
-      算法依据：<br>
-      · Dolgov 等，<i>Hybrid A* path planning</i>，将连续位姿与运动学基元引入 A* 搜索。<br>
-      · Kuffner &amp; LaValle，<i>RRT-Connect: An Efficient Approach to Single-Query Path Planning</i>，ICRA 2000。<br>
-      · Gammell 等，<i>Informed RRT*: Optimal Sampling-based Path Planning Focused via Direct Sampling of an Admissible Ellipsoidal Heuristic</i>，IROS 2014。
-    </p>
-  </section>
-
+  <!-- 结语 -->
   <section class="wrap" style="margin-top:64px">
     <div class="question reveal" style="text-align:center">
-      <p style="font-size:clamp(19px,2.3vw,25px);line-height:1.95">
-        让它<em>看见</em>、<em>想清楚</em>，再<em>伸出手</em>——这就是这一卷想说的人工智能应用。
+      <p style="font-size:clamp(20px,2.4vw,26px);line-height:1.95">
+        不是让机器人「各做各的两件事」，<em>而是让它想清楚：怎样连着做，才走得最省</em>。
       </p>
       <p class="tiny" style="margin-top:14px;font-family:var(--song);font-size:14px;color:var(--ink-3)">
-        从雷达回波到机械臂夹爪，中间隔着一整条决策链；页面把每一环都摊开，数字当场算，路径可复现。
+        这一卷把连续任务拆成可决策的状态图，用真实规划器验证联合最优，再把机械臂的每一次摆动算进时间。
       </p>
     </div>
-
     <div class="switcher">
-      <a href="homework2.html">
-        <span class="k">PREV · 卷贰</span>
-        <span class="t">以墨训智：九参数参透异或</span>
-        <span class="arw">← 含可交互训练台</span>
-      </a>
-      <a href="index.html">
-        <span class="k">INDEX</span>
-        <span class="t">回到首页</span>
-        <span class="arw">↑ 三卷索引</span>
-      </a>
+      <a href="homework2.html"><span class="k">PREV · 卷贰</span><span class="t">以墨训智：九参数参透异或</span><span class="arw">← 含可交互训练台</span></a>
+      <a href="index.html"><span class="k">INDEX</span><span class="t">回到首页</span><span class="arw">↑ 三卷索引</span></a>
     </div>
   </section>
 
   <footer class="foot">
     <div class="wrap foot-in">
-      <div><div class="sig">卷叁 · 会伸手的扫地机器人</div><small>MOBILE MANIPULATOR · 2026.12</small></div>
-      <div class="center muted tiny" style="max-width:32em">路径与指标由浏览器当场计算；算法为教学级实现，已标注边界。</div>
+      <div><div class="sig">卷叁 · 会伸手的扫地机器人</div><small>ROBOT VACUUM · JOINT PLANNING · 2026.12</small></div>
+      <div class="center muted tiny" style="max-width:32em">3D 仿真与算法在浏览器内运行；模型为教学简化，指标用于策略比较。</div>
       <div class="mono">徐子祺 / 2662404047</div>
     </div>
   </footer>
 </div>
 
+<script src="assets/three.min.js"></script>
 <script>
 (function(){
 'use strict';
 
-/* ================= 场景定义 ================= */
+/* ================= 场景与运动学（Node 已验证） ================= */
 var W=48,H=32, ROBOT_R=1.0, L=1.6, WB=1.2, MAX_STEER=0.60;
 var STEERS=[-MAX_STEER,-MAX_STEER/2,0,MAX_STEER/2,MAX_STEER], DIRS=[1,-1];
 var OBSTACLES=[
@@ -445,16 +429,7 @@ var OBSTACLES=[
   {x:18,y:14,w:12,h:2.4,t:'table'},{x:8,y:20,w:2.4,h:8,t:'shelfside'},
   {x:36,y:23,w:9,h:2.4,t:'tvstand'},{x:25,y:26,w:2.4,h:5,t:'partition'}
 ];
-var POINTS={
-  start:{x:4,y:27,theta:0}, book:{x:14,y:10}, debris:{x:40,y:28},
-  bottle:{x:40,y:9}, bin:{x:44,y:18}, shelf:{x:5,y:5}
-};
-var OBJECTS={
-  book:   {label:'书本', size:'24×17×3 cm', cls:'书本', target:'shelf', targetName:'书架第三层', needArm:true,  color:'#4a7a86'},
-  bottle: {label:'瓶子', size:'Ø7×22 cm',    cls:'瓶子', target:'bin',   targetName:'最近垃圾桶',  needArm:true,  color:'#9c3a2c'},
-  debris: {label:'小垃圾', size:'3×2×1 cm',  cls:'纸屑类', target:'bin', targetName:'最近垃圾桶',  needArm:false, color:'#7a6a4a'}
-};
-
+var POINTS={start:{x:4,y:27,theta:0}, book:{x:14,y:10}, debris:{x:40,y:28}, bottle:{x:40,y:9}, bin:{x:44,y:18}, shelf:{x:5,y:5}};
 function norm(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function collide(x,y){
@@ -464,25 +439,16 @@ function collide(x,y){
     if((x-cx)*(x-cx)+(y-cy)*(y-cy)<ROBOT_R*ROBOT_R)return true;}
   return false;
 }
-function segmentFree(ax,ay,bx,by){
-  var d=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(d/0.4));
-  for(var i=1;i<=n;i++){var t=i/n;if(collide(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}
-  return true;
-}
-function motion(s,st,dir,step){
-  var sp=step||L;
-  return {x:s.x+dir*sp*Math.cos(s.theta),y:s.y+dir*sp*Math.sin(s.theta),theta:norm(s.theta+dir*sp*Math.tan(st)/WB)};
-}
+function segmentFree(ax,ay,bx,by){var d=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(d/0.4));for(var i=1;i<=n;i++){var t=i/n;if(collide(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}return true;}
+function motion(s,st,dir,step){var sp=step||L;return{x:s.x+dir*sp*Math.cos(s.theta),y:s.y+dir*sp*Math.sin(s.theta),theta:norm(s.theta+dir*sp*Math.tan(st)/WB)};}
 function edgeFree(a,b){return segmentFree(a.x,a.y,b.x,b.y);}
 function mulberry32(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function steerToward(from,target){
-  var d=Math.hypot(target.x-from.x,target.y-from.y),step=Math.min(L,Math.max(0.45,d));
-  var best=null,bd=Infinity;
+  var d=Math.hypot(target.x-from.x,target.y-from.y),step=Math.min(L,Math.max(0.45,d)),best=null,bd=Infinity;
   for(var a=0;a<DIRS.length;a++)for(var b=0;b<STEERS.length;b++){
     var nx=motion(from,STEERS[b],DIRS[a],step);
     if(collide(nx.x,nx.y)||!edgeFree(from,nx))continue;
-    var dd=Math.hypot(nx.x-target.x,nx.y-target.y);
-    if(dd<bd){bd=dd;best=nx;}
+    var dd=Math.hypot(nx.x-target.x,nx.y-target.y);if(dd<bd){bd=dd;best=nx;}
   }
   return best;
 }
@@ -490,45 +456,43 @@ function nearestIdx(tree,q){var bi=0,bd=Infinity;for(var i=0;i<tree.length;i++){
 function mkNode(x,y,theta,parent,cost){return{x:x,y:y,theta:norm(theta),parent:parent,cost:cost};}
 function chainToRoot(tree,idx){var a=[],p=idx;while(p!=null){a.push({x:tree[p].x,y:tree[p].y,theta:tree[p].theta});p=tree[p].parent;}return a;}
 
-/* ================= 三种规划器 ================= */
 function hybridAStar(start,goal){
-  var TH_N=36,maxExpand=120000;
+  var TH_N=36,maxExpand=150000;
   var key=function(s){return Math.round(s.x)+','+Math.round(s.y)+','+((Math.round(norm(s.theta)/(2*Math.PI)*TH_N)%TH_N)+TH_N)%TH_N;};
-  var h=function(s){return Math.hypot(s.x-goal.x,s.y-goal.y);};
+  var goalTh=goal.theta!=null?goal.theta:null;
+  var h=function(s){var dh=goalTh!=null?Math.abs(norm(s.theta-goalTh))*0.35:0;return Math.hypot(s.x-goal.x,s.y-goal.y)+dh;};
   var heap=[];
   function push(nd){heap.push(nd);var i=heap.length-1;while(i>0){var p=(i-1)>>1;if(heap[p].f<=heap[i].f)break;var t=heap[p];heap[p]=heap[i];heap[i]=t;i=p;}}
   function pop(){var top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;var i=0;for(;;){var l=2*i+1,r=2*i+2,m=i;if(l<heap.length&&heap[l].f<heap[m].f)m=l;if(r<heap.length&&heap[r].f<heap[m].f)m=r;if(m===i)break;var t=heap[m];heap[m]=heap[i];heap[i]=t;i=m;}}return top;}
   var sg={x:start.x,y:start.y,theta:norm(start.theta||0),g:0,f:h(start),parent:null,gear:1};
   push(sg);var gscore={};gscore[key(sg)]=0;var closed={},expand=0,best=null;
   while(heap.length&&expand<maxExpand){
-    var cur=pop(),k=key(cur);
-    if(closed[k])continue;closed[k]=1;expand++;
-    if(h(cur)<1.0){best=cur;break;}
+    var cur=pop(),k=key(cur);if(closed[k])continue;closed[k]=1;expand++;
+    var posOK=Math.hypot(cur.x-goal.x,cur.y-goal.y)<1.0;
+    var angOK=goalTh==null||Math.abs(norm(cur.theta-goalTh))<0.4;
+    if(posOK&&angOK){best=cur;break;}
     for(var a=0;a<DIRS.length;a++)for(var b=0;b<STEERS.length;b++){
       var dir=DIRS[a],st=STEERS[b],nx=motion(cur,st,dir);
       if(collide(nx.x,nx.y)||!edgeFree(cur,nx))continue;
       var ng=cur.g+L+Math.abs(st)*0.6+(dir<0?0.8:0)+(cur.gear!==dir?0.5:0),nk=key(nx);
-      if(ng<(gscore[nk]===undefined?Infinity:gscore[nk])){
-        gscore[nk]=ng;push({x:nx.x,y:nx.y,theta:nx.theta,g:ng,f:ng+h(nx),parent:cur,gear:dir});
-      }
+      if(ng<(gscore[nk]===undefined?Infinity:gscore[nk])){gscore[nk]=ng;push({x:nx.x,y:nx.y,theta:nx.theta,g:ng,f:ng+h(nx),parent:cur,gear:dir});}
     }
   }
   if(!best)return{ok:false,expand:expand};
   var path=[],c=best;while(c){path.push({x:c.x,y:c.y,theta:c.theta});c=c.parent;}path.reverse();
-  if(dist(path[path.length-1],goal)>0.3)path.push({x:goal.x,y:goal.y,theta:path[path.length-1].theta});
   return{ok:true,path:path,cost:best.g,expand:expand};
 }
 function rrtConnect(start,goal){
-  var rnd=mulberry32(20261221),maxIter=8000;
-  var Ta=[mkNode(start.x,start.y,start.theta||0,null,0)],Tb=[mkNode(goal.x,goal.y,0,null,0)],iter=0;
+  var rnd=mulberry32(20261221),maxIter=12000;
+  var Ta=[mkNode(start.x,start.y,start.theta||0,null,0)],Tb=[mkNode(goal.x,goal.y,goal.theta!=null?goal.theta:0,null,0)],iter=0;
   function connect(tree,fromIdx,target){
     var cur=fromIdx;
     for(var k=0;k<80;k++){
       var cn=tree[cur];
-      if(Math.hypot(cn.x-target.x,cn.y-target.y)<0.9)return{idx:cur,connected:true};
+      if(Math.hypot(cn.x-target.x,cn.y-target.y)<0.9&&(target.theta==null||Math.abs(norm(cn.theta-target.theta))<0.9))return{idx:cur,connected:true};
       var nx=steerToward(cn,target);if(!nx)return{idx:cur,connected:false};
       tree.push(mkNode(nx.x,nx.y,nx.theta,cur,cn.cost+dist(cn,nx)));cur=tree.length-1;
-      if(Math.hypot(nx.x-target.x,nx.y-target.y)<0.9)return{idx:cur,connected:true};
+      if(Math.hypot(nx.x-target.x,nx.y-target.y)<0.9&&(target.theta==null||Math.abs(norm(nx.theta-target.theta))<0.9))return{idx:cur,connected:true};
     }
     return{idx:cur,connected:false};
   }
@@ -583,11 +547,9 @@ function informedRRTStar(start,goal){
     }
     if(Math.hypot(mv.x-g.x,mv.y-g.y)<1.4){
       var total=bc+dist(mv,g);
-      if(total<bestCost){
-        bestCost=total;var chain=[],p2=idx;
+      if(total<bestCost){bestCost=total;var chain=[],p2=idx;
         while(p2!=null){chain.push({x:nodes[p2].x,y:nodes[p2].y,theta:nodes[p2].theta});p2=nodes[p2].parent;}
-        chain.reverse();chain.push({x:g.x,y:g.y,theta:Math.atan2(g.y-mv.y,g.x-mv.x)});bestPath=chain;
-      }
+        chain.reverse();chain.push({x:g.x,y:g.y,theta:goal.theta!=null?goal.theta:Math.atan2(g.y-mv.y,g.x-mv.x)});bestPath=chain;}
     }
   }
   return{ok:true,path:bestPath,cost:bestCost,firstCost:cBest0,iter:iter};
@@ -602,217 +564,596 @@ function repairPath(path){
   }
   return out;
 }
-function plan(which,s,g){
+function simplifyPath(path,gap){
+  if(!path||path.length<2)return path;
+  var out=[path[0]],last=path[0];
+  for(var i=1;i<path.length;i++){var p=path[i];if(dist(last,p)>=gap){out.push(p);last=p;}}
+  if(out[out.length-1]!==path[path.length-1])out.push(path[path.length-1]);
+  return out;
+}
+function countColl(p){var c=0;for(var j=0;j<p.length;j++)if(collide(p[j].x,p[j].y))c++;return c;}
+function planHybrid(which,s,g){
   var t0=performance.now();
-  var r = which==='hybrid'?hybridAStar(s,g) : which==='rrtc'?rrtConnect(s,g) : informedRRTStar(s,g);
-  var ms=performance.now()-t0;
-  if(!r.ok)return{ok:false};
-  var path=repairPath(r.path);
-  var len=0;for(var i=1;i<path.length;i++)len+=dist(path[i-1],path[i]);
-  var collideCount=0;for(var j=0;j<path.length;j++)if(collide(path[j].x,path[j].y))collideCount++;
-  return{ok:true,path:path,len:len,nodes:path.length,ms:ms,collisions:collideCount,raw:r};
+  if(which==='hybrid'){
+    var r=hybridAStar(s,g);
+    if(!r.ok)return{ok:false};
+    var p=repairPath(r.path),len=0;for(var i=1;i<p.length;i++)len+=dist(p[i-1],p[i]);
+    return{ok:true,path:p,len:len,nodes:p.length,ms:performance.now()-t0,collisions:countColl(p),raw:r};
+  }
+  var posGoal={x:g.x,y:g.y};
+  var rr=which==='rrtc'?rrtConnect(s,posGoal):informedRRTStar(s,posGoal);
+  if(!rr.ok)return{ok:false};
+  var wps=simplifyPath(rr.path,6.0);
+  var from={x:s.x,y:s.y,theta:s.theta||0},full=[from],total=0;
+  for(var w=1;w<wps.length;w++){
+    var isLast=(w===wps.length-1);
+    var tgt=isLast?g:{x:wps[w].x,y:wps[w].y,theta:wps[w].theta};
+    var seg=hybridAStar(from,tgt);
+    if(!seg.ok){
+      var cur=from,guard=0;
+      while(dist(cur,tgt)>1.0&&guard++<60){var nx=steerToward(cur,tgt);if(!nx)break;full.push(nx);total+=dist(cur,nx);cur=nx;}
+      from=cur;continue;
+    }
+    var sp=repairPath(seg.path);
+    for(var k=1;k<sp.length;k++){total+=dist(sp[k-1],sp[k]);full.push(sp[k]);}
+    from=sp[sp.length-1];
+  }
+  return{ok:true,path:full,len:total,nodes:full.length,ms:performance.now()-t0,collisions:countColl(full),raw:rr};
 }
 
-/* ================= 画布与动画 ================= */
-var cv=document.getElementById('sim'),ctx=cv.getContext('2d');
-var SCALE=cv.width/W, SY=cv.height/H;
-function px(x){return x*SCALE;}
-function py(y){return y*SY;}
-function drawBase(){
-  ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.fillStyle='#efe2c6';ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.strokeStyle='rgba(160,140,100,.16)';ctx.lineWidth=1;
-  for(var x=0;x<=W;x+=2){ctx.beginPath();ctx.moveTo(px(x),0);ctx.lineTo(px(x),cv.height);ctx.stroke();}
-  for(var y=0;y<=H;y+=2){ctx.beginPath();ctx.moveTo(0,py(y));ctx.lineTo(cv.width,py(y));ctx.stroke();}
-  for(var i=0;i<OBSTACLES.length;i++){
-    var o=OBSTACLES[i];
-    ctx.fillStyle=o.t==='wall'?'#8f8269':'#a89a80';
-    ctx.fillRect(px(o.x),py(o.y),o.w*SCALE,o.h*SY);
-    ctx.strokeStyle='#6f6552';ctx.lineWidth=1;ctx.strokeRect(px(o.x)+.5,py(o.y)+.5,o.w*SCALE-1,o.h*SY-1);
-    if(o.t==='sofa'){ctx.fillStyle='#7c705a';ctx.font='11px sans-serif';ctx.fillText('沙发',px(o.x)+8,py(o.y)+16);}
-    if(o.t==='table'){ctx.fillStyle='#7c705a';ctx.font='11px sans-serif';ctx.fillText('茶几',px(o.x)+8,py(o.y)+16);}
-    if(o.t==='cabinet'){ctx.fillStyle='#7c705a';ctx.font='11px sans-serif';ctx.fillText('柜',px(o.x)+3,py(o.y)+16);}
+/* ================= 联合任务：采样 + 边权缓存 + DP ================= */
+var PARK_R=2.0, NANG=8;
+var STAGES=[
+  {key:'book',act:'取书'},
+  {key:'shelf',act:'放书'},
+  {key:'bottle',act:'取瓶'},
+  {key:'bin',act:'投桶'}
+];
+function parkStates(target){
+  var out=[];
+  for(var k=0;k<NANG;k++){
+    var th=k/NANG*2*Math.PI;
+    var x=target.x-PARK_R*Math.cos(th), y=target.y-PARK_R*Math.sin(th);
+    if(collide(x,y))continue;
+    out.push({x:x,y:y,theta:th});
   }
-  drawFacility('shelf','#8a5a2b','书架③');
-  drawFacility('bin','#3f6b4a','垃圾桶');
+  return out;
 }
-function drawFacility(k,color,label){
-  var p=POINTS[k];
-  ctx.fillStyle=color;ctx.globalAlpha=.85;
-  ctx.beginPath();ctx.arc(px(p.x),py(p.y),13,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-  ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
-  ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
-  ctx.fillText(label,px(p.x),py(p.y)+3);ctx.textAlign='left';
+function buildEdges(which,stops){
+  var S=stops.length,edges=[];
+  for(var s=0;s<S;s++){
+    var froms=(s===0)?[POINTS.start]:stops[s-1],mat=[];
+    for(var i=0;i<froms.length;i++){
+      var row=[];
+      for(var j=0;j<stops[s].length;j++){
+        var r=planHybrid(which,froms[i],stops[s][j]);
+        row.push(r.ok?{len:r.len,path:r.path,ms:r.ms,collisions:r.collisions}:null);
+      }
+      mat.push(row);
+    }
+    edges.push(mat);
+  }
+  return edges;
 }
-function drawObject(o,removed){
-  if(removed)return;
-  var p=POINTS[o],cfg=OBJECTS[o];
-  ctx.fillStyle=cfg.color;ctx.strokeStyle='#fff';ctx.lineWidth=2;
-  ctx.beginPath();
-  if(o==='bottle'){ctx.arc(px(p.x),py(p.y)+3,5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillRect(px(p.x)-2,py(p.y)-7,4,8);}
-  else if(o==='book'){ctx.fillRect(px(p.x)-8,py(p.y)-5,16,10);ctx.strokeRect(px(p.x)-8,py(p.y)-5,16,10);}
-  else{ctx.beginPath();ctx.arc(px(p.x),py(p.y),5,0,Math.PI*2);ctx.fill();ctx.stroke();}
-  ctx.fillStyle='#2a251d';ctx.font='10px sans-serif';ctx.textAlign='center';
-  ctx.fillText(cfg.label,px(p.x),py(p.y)-11);ctx.textAlign='left';
+function solveJoint(edges,stops){
+  var S=stops.length,dp=[],prevs=[];
+  dp=edges[0][0].map(function(e){return e?e.len:Infinity;});prevs.push(null);
+  for(var s=1;s<S;s++){
+    var ndp=[],nprev=[];
+    for(var j=0;j<stops[s].length;j++){
+      var best=Infinity,bi=-1;
+      for(var i2=0;i2<stops[s-1].length;i2++){
+        var e=edges[s][i2][j];if(!e)continue;
+        var c=dp[i2]+e.len;if(c<best){best=c;bi=i2;}
+      }
+      ndp[j]=best;nprev[j]=bi;
+    }
+    dp=ndp;prevs.push(nprev);
+  }
+  var endBest=Infinity,endIdx=-1;
+  for(var j2=0;j2<dp.length;j2++)if(dp[j2]<endBest){endBest=dp[j2];endIdx=j2;}
+  var idx=[],cur=endIdx;
+  for(var s2=S-1;s2>=0;s2--){idx.unshift(cur);cur=(s2>0&&prevs[s2])?prevs[s2][cur]:-1;}
+  return{cost:endBest,idx:idx};
 }
-function drawPath(path,color,dash){
+function solveGreedy(edges,stops){
+  var idx=[],cur=0;
+  for(var s=0;s<stops.length;s++){
+    var from=(s===0)?0:cur,best=Infinity,bi=0;
+    for(var j=0;j<stops[s].length;j++){
+      var e=edges[s][from][j];if(!e)continue;
+      if(e.len<best){best=e.len;bi=j;}
+    }
+    idx.push(bi);cur=bi;
+  }
+  return{idx:idx};
+}
+function buildSolution(which){
+  var stops=STAGES.map(function(st){return parkStates(POINTS[st.key]);});
+  var edges=buildEdges(which,stops);
+  var j=solveJoint(edges,stops),g=solveGreedy(edges,stops);
+  var jSeq=j.idx.map(function(i,s){return stops[s][i];});
+  var gSeq=g.idx.map(function(i,s){return stops[s][i];});
+  var legs=[],from=POINTS.start,total=0,ms=0,coll=0;
+  for(var s=0;s<j.idx.length;s++){
+    var e=edges[s][s===0?0:j.idx[s-1]][j.idx[s]];
+    if(!e)return{ok:false};
+    legs.push({act:STAGES[s].act,path:e.path,len:e.len,ms:e.ms,collisions:e.collisions,
+      from:{x:from.x,y:from.y,theta:from.theta||0},to:jSeq[s]});
+    total+=e.len;ms+=e.ms;coll+=e.collisions;from=jSeq[s];
+  }
+  var gTotal=0;
+  for(var s2=0;s2<g.idx.length;s2++){
+    var ge=edges[s2][s2===0?0:g.idx[s2-1]][g.idx[s2]];
+    if(ge)gTotal+=ge.len;
+  }
+  return{ok:true,legs:legs,total:total,greedy:gTotal,ms:ms,coll:coll,stops:stops,edges:edges,jSeq:jSeq,gSeq:gSeq};
+}
+
+/* ================= 机械臂逆运动学 ================= */
+var ARM={L1:2.2,L2:1.8,WMAX:1.2};
+function armIK(r,dz,l1,l2){
+  var d=Math.hypot(r,dz);
+  if(d>l1+l2-0.02||d<Math.abs(l1-l2)+0.02)return null;
+  var c2=(d*d-l1*l1-l2*l2)/(2*l1*l2);
+  var q2=-Math.acos(Math.max(-1,Math.min(1,c2)));
+  var q1=Math.atan2(dz,r)-Math.atan2(l2*Math.sin(q2),l1+l2*Math.cos(q2));
+  return{q1:q1,q2:q2};
+}
+function swingTime(from,to,wmax){
+  if(!from||!to)return 0;
+  return Math.max(Math.abs(to.q1-from.q1),Math.abs(to.q2-from.q2))/wmax+0.35;
+}
+var FOLDED={q1:2.5,q2:-2.4,yaw:0};
+function armTotalTime(sol){
+  if(!sol||!sol.ok)return 0;
+  var t=0;
+  sol.legs.forEach(function(l){
+    var dx=l.to.x-l.from.x,dy=l.to.y-l.from.y;
+    var yaw=Math.atan2(dy,dx)-l.from.theta;
+    var reach=armIK(PARK_R,0.6,ARM.L1,ARM.L2);
+    t+=swingTime({q1:FOLDED.q1,q2:FOLDED.q2},reach,ARM.WMAX);
+    t+=swingTime(reach,FOLDED,ARM.WMAX);
+    t+=Math.abs(norm(yaw))/ARM.WMAX;
+  });
+  return t;
+}
+
+
+/* ================= 3D 场景 ================= */
+var host=document.getElementById('stage3d');
+var canvas=document.getElementById('scene3d');
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0xe9dcc0);
+scene.fog=new THREE.Fog(0xe9dcc0,90,180);
+
+var camera=new THREE.PerspectiveCamera(42,1,0.1,400);
+var CAM={theta:0.72,phi:0.92,dist:74,target:new THREE.Vector3(W/2,0,H/2)};
+function updateCamera(){
+  var sp=Math.sin(CAM.phi),cp=Math.cos(CAM.phi);
+  camera.position.set(
+    CAM.target.x+CAM.dist*sp*Math.cos(CAM.theta),
+    CAM.target.y+CAM.dist*cp,
+    CAM.target.z+CAM.dist*sp*Math.sin(CAM.theta)
+  );
+  camera.lookAt(CAM.target);
+}
+
+/* 灯光 */
+scene.add(new THREE.AmbientLight(0xfff3dd,0.72));
+var key=new THREE.DirectionalLight(0xfff0d0,1.0);
+key.position.set(18,46,22);key.castShadow=true;
+key.shadow.mapSize.set(2048,2048);
+key.shadow.camera.left=-40;key.shadow.camera.right=40;key.shadow.camera.top=40;key.shadow.camera.bottom=-40;
+key.shadow.camera.near=1;key.shadow.camera.far=120;key.shadow.bias=-0.0005;
+scene.add(key);
+var fill=new THREE.DirectionalLight(0xcfe0e6,0.35);fill.position.set(-20,26,-14);scene.add(fill);
+
+/* 材质工具 */
+function mat(color,opts){return new THREE.MeshStandardMaterial(Object.assign({color:color,roughness:0.85,metalness:0.02},opts||{}));}
+var MAT={
+  floor:mat(0xe4d5b4,{roughness:1}),
+  wall:mat(0xcdbb98,{roughness:1}),
+  sofa:mat(0x6e7d74), cabinet:mat(0x8a7358), table:mat(0x9a8060),
+  shelfside:mat(0x8a5a2b), tvstand:mat(0x6f6250), partition:mat(0xa89a80),
+  robot:mat(0xf3e7ca,{roughness:0.5,metalness:0.15}),
+  robotDark:mat(0x3a352c), lidar:mat(0x9c3a2c,{metalness:0.3}),
+  arm:mat(0x8d7f68,{metalness:0.4,roughness:0.5}),
+  armJoint:mat(0x9c3a2c,{metalness:0.3}),
+  book:mat(0x3f6f7c), bottle:mat(0xb5452f,{roughness:0.35,metalness:0.05}),
+  debris:mat(0x7a6a4a), bin:mat(0x3f6b4a), shelf:mat(0x8a5a2b)
+};
+
+/* 地板与网格 */
+var floor=new THREE.Mesh(new THREE.PlaneGeometry(W,H),MAT.floor);
+floor.rotation.x=-Math.PI/2;floor.position.set(W/2,0,H/2);floor.receiveShadow=true;scene.add(floor);
+var grid=new THREE.GridHelper(W,W,0xb9a582,0xcbbc9c);
+grid.position.set(W/2,0.02,H/2);grid.material.opacity=0.35;grid.material.transparent=true;scene.add(grid);
+
+/* 墙（矮墙，避免遮挡） */
+function addBox(x,y,z,w,h,d,material,shadow){
+  var mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  mesh.position.set(x,y,z);mesh.castShadow=!!shadow;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+}
+addBox(W/2,0.6,0.5,W,1.2,1,MAT.wall,true);
+addBox(W/2,0.6,H-0.5,W,1.2,1,MAT.wall,true);
+addBox(0.5,0.6,H/2,1,1.2,H,MAT.wall,true);
+addBox(W-0.5,0.6,H/2,1,1.2,H,MAT.wall,true);
+
+/* 家具 */
+var OB_MAT={sofa:MAT.sofa,cabinet:MAT.cabinet,table:MAT.table,shelfside:MAT.shelfside,tvstand:MAT.tvstand,partition:MAT.partition};
+var OB_H={sofa:1.6,cabinet:4.2,table:1.5,shelfside:3.6,tvstand:1.5,partition:2.6};
+OBSTACLES.forEach(function(o){
+  if(o.t==='wall')return;
+  var h=OB_H[o.t]||2, m=OB_MAT[o.t]||MAT.partition;
+  addBox(o.x+o.w/2,h/2,o.y+o.h/2,o.w,h,o.h,m,true);
+});
+
+/* 书架（第三层高亮）—— 位置 POINTS.shelf */
+var shelfGroup=new THREE.Group();shelfGroup.position.set(POINTS.shelf.x,0,POINTS.shelf.y);scene.add(shelfGroup);
+addBoxTo(shelfGroup,0,1.9,0,3.6,3.8,1.4,MAT.shelf,true);
+function addBoxTo(g,x,y,z,w,h,d,material,shadow){
+  var mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  mesh.position.set(x,y,z);mesh.castShadow=!!shadow;mesh.receiveShadow=true;g.add(mesh);return mesh;
+}
+[0.7,1.8,2.9].forEach(function(y,i){
+  var plate=addBoxTo(shelfGroup,0,y,0.72,3.4,0.16,0.12,i===2?mat(0xc98b4a):MAT.shelf,false);
+  plate.userData.shelfLevel=i;
+});
+var shelfLabel=makeLabel('书架 · 第三层');shelfLabel.position.set(POINTS.shelf.x,4.4,POINTS.shelf.y);scene.add(shelfLabel);
+
+/* 垃圾桶 */
+var binGroup=new THREE.Group();binGroup.position.set(POINTS.bin.x,0,POINTS.bin.y);scene.add(binGroup);
+var binBody=new THREE.Mesh(new THREE.CylinderGeometry(1.05,0.9,1.7,20),MAT.bin);
+binBody.position.y=0.85;binBody.castShadow=true;binGroup.add(binBody);
+var binRim=new THREE.Mesh(new THREE.TorusGeometry(1.05,0.1,8,20),mat(0x2b4d36));
+binRim.rotation.x=Math.PI/2;binRim.position.y=1.7;binGroup.add(binRim);
+var binLabel=makeLabel('垃圾桶');binLabel.position.set(POINTS.bin.x,2.6,POINTS.bin.y);scene.add(binLabel);
+
+/* 可拖拽物体 */
+var draggables=[];
+function makeLabel(text){
+  var c=document.createElement('canvas');c.width=256;c.height=64;
+  var g=c.getContext('2d');g.fillStyle='rgba(247,236,212,0.92)';g.fillRect(0,0,256,64);
+  g.strokeStyle='#b9a582';g.lineWidth=2;g.strokeRect(1,1,254,62);
+  g.font='28px "Noto Sans SC",sans-serif';g.fillStyle='#6f6552';g.textAlign='center';g.textBaseline='middle';
+  g.fillText(text,128,34);
+  var tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sp.scale.set(9,2.25,1);return sp;
+}
+function makeBook(){
+  var g=new THREE.Group();
+  var cover=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.35,1.6),MAT.book);cover.castShadow=true;g.add(cover);
+  var pages=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.22,1.45),mat(0xeee3c8));pages.position.y=0.02;g.add(pages);
+  var spine=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.4,1.6),mat(0x2a4d57));spine.position.x=-1.05;g.add(spine);
+  return g;
+}
+function makeBottle(){
+  var g=new THREE.Group();
+  var body=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.68,1.9,16),MAT.bottle);body.position.y=0.95;body.castShadow=true;g.add(body);
+  var neck=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.7,12),MAT.bottle);neck.position.y=2.25;g.add(neck);
+  var cap=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.28,12),mat(0x4a4235));cap.position.y=2.7;g.add(cap);
+  return g;
+}
+function makeDebris(){
+  var g=new THREE.Group();
+  [[0,0,0,0.9,0.4,0.7],[0.6,0.1,0.4,0.6,0.3,0.5],[-0.5,0.05,0.3,0.5,0.3,0.6]].forEach(function(a){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(a[3],a[4],a[5]),MAT.debris);m.position.set(a[0],a[1],a[2]);m.rotation.y=Math.random();m.castShadow=true;g.add(m);
+  });
+  return g;
+}
+function addDraggable(key,mesh,color){
+  mesh.position.set(POINTS[key].x,0,POINTS[key].y);
+  mesh.userData.key=key;mesh.traverse(function(o){o.userData.dragRoot=mesh;});
+  scene.add(mesh);
+  var lbl=makeLabel(key==='book'?'书本':key==='bottle'?'瓶子':'小垃圾');
+  lbl.position.set(POINTS[key].x,3.2,POINTS[key].y);scene.add(lbl);
+  draggables.push({key:key,mesh:mesh,label:lbl});
+  return mesh;
+}
+var bookMesh=addDraggable('book',makeBook(),0x3f6f7c);
+var bottleMesh=addDraggable('bottle',makeBottle(),0xb5452f);
+var debrisMesh=addDraggable('debris',makeDebris(),0x7a6a4a);
+
+/* 机器人（圆盘 + 激光雷达 + 摄像头 + 三自由度机械臂） */
+var robot=new THREE.Group();scene.add(robot);
+var chassis=new THREE.Mesh(new THREE.CylinderGeometry(2.0,2.0,0.75,40),MAT.robot);
+chassis.position.y=0.55;chassis.castShadow=true;chassis.receiveShadow=true;robot.add(chassis);
+var bumper=new THREE.Mesh(new THREE.TorusGeometry(2.0,0.12,8,40),MAT.robotDark);bumper.rotation.x=Math.PI/2;bumper.position.y=0.55;robot.add(bumper);
+var lidarBase=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.75,0.18,24),MAT.robotDark);lidarBase.position.y=1.0;robot.add(lidarBase);
+var lidar=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,0.55,24),MAT.lidar);lidar.position.y=1.35;lidar.castShadow=true;robot.add(lidar);
+var cam=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.5,0.5),MAT.robotDark);cam.position.set(1.55,0.95,0.6);robot.add(cam);
+var camLens=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.12,12),mat(0x2a251d));camLens.rotation.z=Math.PI/2;camLens.position.set(1.92,0.95,0.6);robot.add(camLens);
+// 轮子
+[-1,1].forEach(function(sg){
+  var wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.3,16),MAT.robotDark);
+  wheel.rotation.x=Math.PI/2;wheel.position.set(0,0.4,sg*1.75);robot.add(wheel);
+});
+// 机械臂：基座回转组 → 肩 → 肘 → 夹爪
+var armYaw=new THREE.Group();armYaw.position.y=1.0;robot.add(armYaw);
+var armBase=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.55,0.4,16),MAT.armJoint);armBase.position.y=0.2;armYaw.add(armBase);
+var shoulder=new THREE.Group();shoulder.position.y=0.4;armYaw.add(shoulder);
+var upper=new THREE.Mesh(new THREE.BoxGeometry(ARM.L1,0.3,0.34),MAT.arm);
+upper.position.set(ARM.L1/2,0,0);upper.castShadow=true;shoulder.add(upper);
+var elbow=new THREE.Group();elbow.position.set(ARM.L1,0,0);shoulder.add(elbow);
+var jElbow=new THREE.Mesh(new THREE.SphereGeometry(0.24,12,10),MAT.armJoint);elbow.add(jElbow);
+var fore=new THREE.Mesh(new THREE.BoxGeometry(ARM.L2,0.26,0.28),MAT.arm);
+fore.position.set(ARM.L2/2,0,0);fore.castShadow=true;elbow.add(fore);
+var gripper=new THREE.Group();gripper.position.set(ARM.L2,0,0);elbow.add(gripper);
+var clawA=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.12,0.14),MAT.robotDark);clawA.position.set(0.25,0.18,0.14);gripper.add(clawA);
+var clawB=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.12,0.14),MAT.robotDark);clawB.position.set(0.25,0.18,-0.14);gripper.add(clawB);
+function setArm(yaw,q1,q2){
+  armYaw.rotation.y=-yaw;
+  shoulder.rotation.z=q1;
+  elbow.rotation.z=q2;
+}
+setArm(FOLDED.yaw,FOLDED.q1,FOLDED.q2);
+
+/* 雷达扫描环（半透明） */
+var scanRing=new THREE.Mesh(
+  new THREE.RingGeometry(0.5,1.0,48),
+  new THREE.MeshBasicMaterial({color:0x9c3a2c,transparent:true,opacity:0.0,side:THREE.DoubleSide,depthWrite:false})
+);
+scanRing.rotation.x=-Math.PI/2;scanRing.position.y=0.1;robot.add(scanRing);
+
+/* 轨迹线 */
+var pathGroup=new THREE.Group();scene.add(pathGroup);
+var pathLines=[];
+function clearPaths(){
+  pathLines.forEach(function(l){pathGroup.remove(l);l.geometry.dispose();l.material.dispose();});
+  pathLines=[];
+}
+function drawPath3D(path,color,opacity,yoff){
   if(!path||path.length<2)return;
-  ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.setLineDash(dash||[]);ctx.globalAlpha=.9;
-  ctx.beginPath();ctx.moveTo(px(path[0].x),py(path[0].y));
-  for(var i=1;i<path.length;i++)ctx.lineTo(px(path[i].x),py(path[i].y));
-  ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
-  ctx.fillStyle=color;ctx.beginPath();ctx.arc(px(path[0].x),py(path[0].y),4,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(px(path[path.length-1].x),py(path[path.length-1].y),4,0,Math.PI*2);ctx.fill();
+  var pts=path.map(function(p){return new THREE.Vector3(p.x,(yoff||0.25),p.y);});
+  var geo=new THREE.BufferGeometry().setFromPoints(pts);
+  var line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:color,transparent:true,opacity:opacity==null?1:opacity}));
+  pathGroup.add(line);pathLines.push(line);
 }
-function drawRobot(st,arm){
-  var x=px(st.x),y=py(st.y),a=st.theta;
-  ctx.fillStyle='#fbf3e0';ctx.strokeStyle='#6f6552';ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();ctx.stroke();
-  ctx.strokeStyle='#9c3a2c';ctx.lineWidth=2.5;
-  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13*Math.cos(a),y+13*Math.sin(a));ctx.stroke();
-  ctx.fillStyle='#9c3a2c';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
-  if(arm>0){
-    ctx.strokeStyle='#8d7f68';ctx.lineWidth=4;ctx.lineCap='round';
-    var bx=x+10*Math.cos(a),by=y+10*Math.sin(a);
-    var ex=bx+arm*18*Math.cos(a),ey=by+arm*18*Math.sin(a);
-    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(ex,ey);ctx.stroke();
-    ctx.fillStyle='#9c3a2c';ctx.beginPath();ctx.arc(ex,ey,3,0,Math.PI*2);ctx.fill();
-  }
-}
-function drawScan(st,r){
-  ctx.strokeStyle='rgba(156,58,44,.5)';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.arc(px(st.x),py(st.y),r,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle='rgba(156,58,44,.06)';ctx.beginPath();ctx.arc(px(st.x),py(st.y),r,0,Math.PI*2);ctx.fill();
+function drawAllPaths(sol){
+  clearPaths();
+  if(!sol||!sol.ok)return;
+  sol.legs.forEach(function(l,i){
+    drawPath3D(l.path,0x9c3a2c,0.95,0.32);
+  });
 }
 
-/* ================= 状态机 ================= */
-var object='book',algo='hybrid',running=false;
+/* ================= 交互：轨道控制 + 拖拽 ================= */
+var drag=null,rotating=false,lastX=0,lastY=0,draggingObj=null;
+var raycaster=new THREE.Raycaster(),ndc=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function pointerNDC(e){
+  var r=canvas.getBoundingClientRect();
+  ndc.x=((e.clientX-r.left)/r.width)*2-1;
+  ndc.y=-((e.clientY-r.top)/r.height)*2+1;
+}
+function pickDraggable(e){
+  pointerNDC(e);raycaster.setFromCamera(ndc,camera);
+  var hits=raycaster.intersectObjects(draggables.map(function(d){return d.mesh;}),true);
+  if(!hits.length)return null;
+  var o=hits[0].object;
+  while(o&&!o.userData.key)o=o.parent;
+  return o?o.userData.key:null;
+}
+canvas.addEventListener('pointerdown',function(e){
+  var key=pickDraggable(e);
+  if(key){
+    draggingObj=key;
+    canvas.setPointerCapture(e.pointerId);
+    return;
+  }
+  rotating=true;lastX=e.clientX;lastY=e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',function(e){
+  if(draggingObj){
+    pointerNDC(e);raycaster.setFromCamera(ndc,camera);
+    var hit=new THREE.Vector3();
+    if(raycaster.ray.intersectPlane(groundPlane,hit)){
+      var x=Math.max(ROBOT_R+1,Math.min(W-ROBOT_R-1,hit.x));
+      var y=Math.max(ROBOT_R+1,Math.min(H-ROBOT_R-1,hit.z));
+      if(!collide(x,y)){
+        POINTS[draggingObj].x=x;POINTS[draggingObj].y=y;
+        var d=draggables.filter(function(o){return o.key===draggingObj;})[0];
+        d.mesh.position.set(x,0,y);d.label.position.set(x,3.2,y);
+        scheduleRecompute();
+      }
+    }
+    return;
+  }
+  if(rotating){
+    var dx=e.clientX-lastX,dy=e.clientY-lastY;
+    CAM.theta-=dx*0.006;
+    CAM.phi=Math.max(0.18,Math.min(1.42,CAM.phi-dy*0.005));
+    lastX=e.clientX;lastY=e.clientY;updateCamera();
+  }
+});
+function endPointer(e){
+  if(draggingObj){draggingObj=null;recomputeNow();}
+  rotating=false;
+}
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',endPointer);
+canvas.addEventListener('wheel',function(e){
+  e.preventDefault();
+  CAM.dist=Math.max(38,Math.min(120,CAM.dist*(e.deltaY>0?1.08:0.92)));
+  updateCamera();
+},{passive:false});
+
+/* 拖动物体后延迟重算（防抖） */
+var recomputeTimer=null;
+function scheduleRecompute(){
+  if(recomputeTimer)clearTimeout(recomputeTimer);
+  recomputeTimer=setTimeout(function(){recomputeTimer=null;recomputeNow();},220);
+}
+
+/* ================= UI 与状态 ================= */
+var algo='hybrid';
+var solution=null;
+var anim={running:false,paused:false,leg:0,step:0,t:0,phase:'idle',timer:null};
 var logEl=document.getElementById('logbox');
 function log(msg,hl){var d=document.createElement('div');if(hl)d.className='hl';d.textContent=msg;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;}
 function setStage(code,msg){document.getElementById('stageCode').textContent=code;document.getElementById('stageMsg').textContent=msg;}
-function metric(id,v){document.getElementById(id).textContent=v;}
-function clearMetrics(){['mLen','mNodes','mCalc','mSize','mClass','mTarget','mCollision'].forEach(function(id){metric(id,'—');});}
-function drawObjectsExcept(removed){Object.keys(OBJECTS).forEach(function(k){drawObject(k,k===removed);});}
-function renderStatic(removed){drawBase();drawObjectsExcept(removed);drawRobot(POINTS.start,0);}
-function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function metric(id,v){var el=document.getElementById(id);if(el)el.textContent=v;}
 
-async function runTask(){
-  if(running)return;
-  running=true;document.getElementById('runBtn').disabled=true;
-  logEl.innerHTML='';clearMetrics();
-  var cfg=OBJECTS[object];
-  var st={x:POINTS.start.x,y:POINTS.start.y,theta:0};
-  renderStatic();
-
-  // STEP1 雷达
-  setStage('01 · LiDAR','雷达 360° 扫描中…');
-  log('[LiDAR] 发射扫描波…',true);
-  for(var r=3;r<=22;r+=2){drawBase();drawObjectsExcept(null);drawScan(st,r);drawRobot(st,0);await wait(45);}
-  var target=POINTS[object];
-  var det=dist(st,target);
-  log('[LiDAR] 检出障碍 @ 距离 '+det.toFixed(1)+' 格');
-  await wait(300);
-
-  // STEP2 尺寸
-  setStage('02 · SIZE','尺寸判定：'+cfg.size);
-  metric('mSize',cfg.size);
-  log('[SIZE] 外接尺寸 '+cfg.size+' → '+(cfg.needArm?'落入夹爪范围':'低于吸入口径'));
-  await wait(700);
-
-  // STEP3 识别
-  setStage('03 · CAM','摄像头识别中…');
-  log('[CAM] 取图 → 分类…',true);
-  await wait(600);
-  metric('mClass',cfg.cls);
-  setStage('03 · CAM','识别结果：'+cfg.cls);
-  log('[CAM] 判定为「'+cfg.cls+'」→ 投放至 '+cfg.targetName);
-  await wait(550);
-
-  // STEP4 两段路径
-  setStage('04 · PLAN','规划：起点 → 物体 → 投放点');
-  var gTarget=POINTS[cfg.target];
-  var leg1=plan(algo,st,target);
-  if(!leg1.ok){setStage('ERROR','路径规划失败');log('[PLAN] 失败',true);running=false;document.getElementById('runBtn').disabled=false;return;}
-  var leg2=plan(algo,target,gTarget);
-  if(!leg2.ok){setStage('ERROR','路径规划失败');running=false;document.getElementById('runBtn').disabled=false;return;}
-  var fullPath=leg1.path.concat(leg2.path.slice(1));
-  var totalLen=leg1.len+leg2.len;
-  var totalColl=leg1.collisions+leg2.collisions;
-  metric('mLen',totalLen.toFixed(1)+' 格');
-  metric('mNodes',fullPath.length);
-  metric('mCalc',(leg1.ms+leg2.ms).toFixed(0)+' ms');
-  metric('mCollision',totalColl===0?'0 ✓':totalColl+' 处');
-  metric('mTarget',cfg.targetName);
-  log('[PLAN] 取物段 '+leg1.len.toFixed(1)+' 格 / 投放段 '+leg2.len.toFixed(1)+' 格',true);
-  log('[PLAN] 算法 '+(algo==='hybrid'?'混合A*':algo==='rrtc'?'RRT-Connect':'Informed RRT*')+' · 碰撞点 '+totalColl);
-  await wait(500);
-
-  // STEP5 走到物体
-  setStage('05 · MOVE','沿路径接近物体…');
-  for(var i=0;i<leg1.path.length;i++){
-    var p=leg1.path[i];
-    drawBase();drawObjectsExcept(null);
-    drawPath(leg1.path,'rgba(156,58,44,.45)');
-    drawPath(leg2.path,'rgba(74,122,134,.35)');
-    drawRobot(p,0);
-    await wait(48);
-  }
-  st=target;
-
-  // 抓取 / 吸入
-  if(cfg.needArm){
-    setStage('05 · ARM','展开机械臂，夹取'+cfg.cls+'…');
-    log('[ARM] 展开 → 夹爪闭合',true);
-    for(var a=0;a<=1.01;a+=0.2){drawBase();drawObjectsExcept(null);drawPath(leg2.path,'rgba(74,122,134,.35)');drawRobot(target,a);await wait(120);}
-    await wait(350);
-    for(var a2=1;a2>=-0.01;a2-=0.25){drawBase();drawObjectsExcept(object);drawPath(leg2.path,'rgba(74,122,134,.35)');drawRobot(target,Math.max(0,a2));await wait(100);}
-  }else{
-    setStage('05 · SUCTION','尘盒吸入小垃圾…');
-    log('[SUCTION] 负压吸入，无需机械臂',true);
-    drawBase();drawObjectsExcept(object);drawRobot(target,0);await wait(750);
-  }
-
-  // 运送
-  setStage('05 · DELIVER','运送至 '+cfg.targetName+'…');
-  for(var j=0;j<leg2.path.length;j++){
-    var p2=leg2.path[j];
-    drawBase();drawObjectsExcept(object);
-    drawPath(leg2.path,'rgba(74,122,134,.45)');drawRobot(p2,cfg.needArm?0.35:0);
-    await wait(46);
-  }
-  st=gTarget;
-  drawBase();drawObjectsExcept(object);
-  drawRobot(gTarget,cfg.needArm?0.8:0);
-  setStage('DONE ✓',cfg.cls+'已送达'+cfg.targetName);
-  log('[DONE] 任务完成 · 全程 0 碰撞',true);
-  running=false;document.getElementById('runBtn').disabled=false;
+function recomputeNow(){
+  if(anim.running)return;
+  setStage('PLAN','重新计算联合最优路径…');
+  log('[PLAN] 物体位置变化，重算边权与 DP…',true);
+  setTimeout(function(){
+    var t0=performance.now();
+    solution=buildSolution(algo);
+    if(!solution||!solution.ok){
+      setStage('ERROR','路径规划失败，请移动物体后重试');
+      log('[PLAN] 失败',true);return;
+    }
+    var armT=armTotalTime(solution);
+    metric('mLen',solution.total.toFixed(1));
+    metric('mJoint',solution.total.toFixed(1)+' 格');
+    metric('mGreedy',solution.greedy.toFixed(1)+' 格');
+    var save=solution.greedy-solution.total;
+    metric('mSave',(save>=0?'省 ':'')+Math.abs(save).toFixed(1)+' 格');
+    metric('mCollision',solution.coll+' 处');
+    metric('mCalc',solution.ms.toFixed(0)+' ms');
+    metric('mArm',armT.toFixed(1)+' s');
+    document.getElementById('mAlgo').textContent={hybrid:'混合 A*',rrtc:'RRT-Connect',irrt:'Informed RRT*'}[algo];
+    drawAllPaths(solution);
+    setStage('READY','联合最优 '+solution.total.toFixed(1)+' 格，比贪心省 '+save.toFixed(1)+' 格。');
+    log('[PLAN] 完成 · 联合 '+solution.total.toFixed(1)+' / 贪心 '+solution.greedy.toFixed(1)+' / 臂 '+armT.toFixed(1)+'s',true);
+  },20);
 }
 
-/* ================= 绑定 ================= */
-document.getElementById('objectTabs').addEventListener('click',function(e){
-  var b=e.target.closest('button');if(!b)return;object=b.dataset.o;
-  Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});
-  resetView();
-});
+/* 动画：沿路径推进 + 机械臂动作 */
+function robotAt(p){robot.position.set(p.x,0,p.y);robot.rotation.y=-p.theta;}
+function animateLeg(){
+  if(!solution||!solution.ok)return;
+  if(anim.leg>=solution.legs.length){finishRun();return;}
+  var leg=solution.legs[anim.leg];
+  setStage('MOVE '+(anim.leg+1)+'/4',leg.act+'：沿路径接近…');
+  var path=leg.path,idx=0;
+  function tick(){
+    if(anim.paused)return;
+    if(idx>=path.length){armAction(leg);return;}
+    robotAt(path[idx]);
+    idx++;
+    anim.timer=setTimeout(tick,34);
+  }
+  tick();
+}
+function armAction(leg){
+  var dx=leg.to.x-leg.from.x,dy=leg.to.y-leg.from.y;
+  var yaw=Math.atan2(dy,dx)-leg.from.theta;
+  var reach=armIK(PARK_R,0.6,ARM.L1,ARM.L2);
+  setStage('ARM '+(anim.leg+1)+'/4',leg.act+'：展开机械臂…');
+  log('[ARM] '+leg.act+' · 基座回转 '+(yaw*180/Math.PI).toFixed(0)+'°',true);
+  // 展开
+  var steps=14,k=0;
+  function unfold(){
+    if(anim.paused)return;
+    var t=k/steps;
+    setArm(FOLDED.yaw+yaw*t,FOLDED.q1+(reach.q1-FOLDED.q1)*t,FOLDED.q2+(reach.q2-FOLDED.q2)*t);
+    scanRing.material.opacity=0.18*(1-t);
+    if(++k<=steps){anim.timer=setTimeout(unfold,55);return;}
+    log('[ARM] 夹爪闭合',true);
+    anim.timer=setTimeout(fold,520);
+  }
+  function fold(){
+    if(anim.paused)return;
+    var t=k/steps;
+    setArm(FOLDED.yaw+yaw*(1-t),reach.q1+(FOLDED.q1-reach.q1)*t,reach.q2+(FOLDED.q2-reach.q2)*t);
+    if(++k<=steps){anim.timer=setTimeout(fold,50);return;}
+    anim.leg++;
+    anim.timer=setTimeout(animateLeg,120);
+  }
+  k=0;anim.timer=setTimeout(unfold,40);
+}
+function finishRun(){
+  setStage('DONE ✓','连续任务完成：书本上架 + 瓶子入桶，全程 0 碰撞');
+  log('[DONE] 四段路径完成 · 0 碰撞',true);
+  anim.running=false;
+  document.getElementById('runBtn').disabled=false;
+  document.getElementById('runBtn').textContent='▶ 执行连续任务';
+}
+function stopAnim(){
+  anim.running=false;anim.paused=false;
+  if(anim.timer){clearTimeout(anim.timer);anim.timer=null;}
+  document.getElementById('runBtn').disabled=false;
+  document.getElementById('runBtn').textContent='▶ 执行连续任务';
+}
+
+/* 按钮绑定 */
 document.getElementById('algoTabs').addEventListener('click',function(e){
-  var b=e.target.closest('button');if(!b)return;algo=b.dataset.a;
+  var b=e.target.closest('button');if(!b)return;
+  algo=b.dataset.a;
   Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});
-  log('[SET] 规划算法 → '+(algo==='hybrid'?'混合A*':algo==='rrtc'?'RRT-Connect':'Informed RRT*'));
+  log('[SET] 算法 → '+b.textContent);
+  recomputeNow();
 });
-document.getElementById('runBtn').addEventListener('click',runTask);
-document.getElementById('resetBtn').addEventListener('click',function(){running=false;resetView();});
-function resetView(){renderStatic();setStage('READY','选好物体与算法，点「执行任务」。');clearMetrics();logEl.innerHTML='<span class="hl">[SYSTEM]</span> 已重置。';}
-
-renderStatic();
-
-var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}});},{threshold:.08});
-document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
-
-document.addEventListener('keydown',function(e){
-  if(e.target.matches('input,textarea,select'))return;
-  if(e.key==='ArrowRight')location.href='index.html';
-  if(e.key==='ArrowLeft')location.href='homework2.html';
+document.getElementById('runBtn').addEventListener('click',function(){
+  if(anim.running){stopAnim();return;}
+  if(!solution||!solution.ok){recomputeNow();return;}
+  anim.running=true;anim.paused=false;anim.leg=0;anim.step=0;
+  logEl.innerHTML='';
+  this.disabled=true;this.textContent='■ 停止';
+  robotAt(POINTS.start);setArm(FOLDED.yaw,FOLDED.q1,FOLDED.q2);
+  animateLeg();
 });
+document.getElementById('stepBtn').addEventListener('click',function(){
+  if(!solution||!solution.ok)return;
+  anim.paused=true;
+  if(anim.timer)clearTimeout(anim.timer);
+  // 单步：推进当前段一个路径点
+  var leg=solution.legs[Math.min(anim.leg,solution.legs.length-1)];
+  var p=leg.path[Math.min(anim.step,leg.path.length-1)];
+  robotAt(p);anim.step++;
+  setStage('STEP',leg.act+'：单步 '+anim.step+' / '+leg.path.length);
+});
+document.getElementById('resetBtn').addEventListener('click',function(){
+  stopAnim();anim.leg=0;anim.step=0;
+  robotAt(POINTS.start);setArm(FOLDED.yaw,FOLDED.q1,FOLDED.q2);
+  scanRing.material.opacity=0;
+  setStage('READY','已重置。');
+});
+
+/* 滑块 */
+function bindSlider(id,label,key,fmt){
+  var el=document.getElementById(id),out=document.getElementById(label);
+  el.addEventListener('input',function(){
+    var v=parseFloat(el.value);ARM[key]=v;out.textContent=fmt?v.toFixed(1):v;
+    if(!anim.running){solution=buildSolution(algo);if(solution&&solution.ok){metric('mArm',armTotalTime(solution).toFixed(1)+' s');}}
+  });
+}
+bindSlider('sL1','vL1','L1',true);
+bindSlider('sL2','vL2','L2',true);
+bindSlider('sW','vW','WMAX',true);
+
+/* ================= 尺寸与主循环 ================= */
+function resize(){
+  var w=host.clientWidth,h=host.clientHeight;
+  if(!w||!h)return;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);
+updateCamera();resize();
+robotAt(POINTS.start);
+function loop(){
+  requestAnimationFrame(loop);
+  lidar.rotation.y+=0.06;
+  renderer.render(scene,camera);
+}
+loop();
+
+/* 初始计算 */
+setTimeout(recomputeNow,120);
+
+
 })();
 </script>
 </body>
