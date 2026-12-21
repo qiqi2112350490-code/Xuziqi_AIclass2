@@ -419,6 +419,27 @@
 (function(){
 'use strict';
 
+/* ================= 正文可见性保险 ================= */
+/* 先无条件显示全部正文，避免脚本异常导致白屏；随后用 IO 做滚动渐显增强 */
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  for(var i=0;i<els.length;i++) els[i].classList.add('in');
+  if('IntersectionObserver' in window){
+    /* 重新触发一次入场动画：先移除 in，进入视口时再加回 */
+    for(var j=0;j<els.length;j++) els[j].classList.remove('in');
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}
+      });
+    },{threshold:.05});
+    for(var k=0;k<els.length;k++) io.observe(els[k]);
+    /* 兜底：1.2 秒后无论如何全部显示，防止 IO 在异常环境下不触发 */
+    setTimeout(function(){
+      for(var m=0;m<els.length;m++) els[m].classList.add('in');
+    },1200);
+  }
+})();
+
 /* ================= 场景与运动学（Node 已验证） ================= */
 var W=48,H=32, ROBOT_R=1.0, L=1.6, WB=1.2, MAX_STEER=0.60;
 var STEERS=[-MAX_STEER,-MAX_STEER/2,0,MAX_STEER/2,MAX_STEER], DIRS=[1,-1];
