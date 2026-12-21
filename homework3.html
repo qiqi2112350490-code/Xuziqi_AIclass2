@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2e7cf">
 <title>卷叁 · 会伸手的扫地机器人｜课业墨存</title>
-<meta name="description" content="人工智能概论第三次作业：带折叠机械臂的扫地机器人，在可旋转缩放的 3D 仿真房间里，用联合最短规划连续完成书本上架与瓶子入桶，混合 A*、RRT-Connect、Informed RRT* 三种算法当场计算，含机械臂逆运动学与摆动时间。">
+<meta name="description" content="人工智能概论第三次作业：带折叠机械臂的扫地机器人，在可旋转缩放的 3D 仿真房间里，用联合最短规划连续完成书本上架与瓶子入桶，混合 A*、RRT-Connect、Informed RRT* 三种算法当场计算，含机械臂逆运动学与摆动时间；并支持摄像头/上传图片现场采样、物体识别与人工标注验证，把真实世界注入仿真重新规划。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -92,6 +92,46 @@
 .logbox .hl{color:var(--cinnabar)}
 .lab-note{margin-top:16px;font-family:var(--hei);font-size:11.2px;line-height:1.8;color:var(--ink-3)}
 
+/* 现场采样实验室 */
+.capture{border:1px solid var(--line);background:#fbf5e7;padding:24px 26px 26px}
+.cap-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:22px;align-items:start}
+.cap-view{border:1px solid var(--line);background:#1e1b16;position:relative;aspect-ratio:4/3;overflow:hidden}
+.cap-view video,.cap-view canvas{display:block;width:100%;height:100%;object-fit:cover}
+.cap-view #capPreview{position:absolute;inset:0;pointer-events:none}
+.cap-view .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#c9bda1;font-family:var(--hei);font-size:12px;text-align:center;padding:20px;line-height:1.8}
+.cap-view .ph b{font-family:var(--kai);font-size:21px;color:#e8d9b8;font-weight:400;letter-spacing:.08em}
+.cap-view .camtag{position:absolute;left:10px;top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#f0e2c2;background:#1e1b16aa;padding:4px 8px;border:1px solid #6b6150}
+.cap-view .camtag.live::before{content:"●";color:#d9553f;margin-right:6px}
+.cap-shots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
+.cap-shots .shot{border:1px solid var(--line);background:#f5ead4;padding:5px 6px;font-family:var(--hei);font-size:10.5px;color:var(--ink-3);cursor:pointer;transition:.2s}
+.cap-shots .shot:hover{border-color:var(--cinnabar)}
+.cap-shots .shot.on{border-color:var(--cinnabar);background:#f7e2d6;color:var(--ink)}
+.cap-shots .shot b{font-family:var(--mono);color:var(--cinnabar);margin-right:5px}
+.cpanel{border:1px solid var(--line);background:#faf3e2;padding:16px}
+.cresult{border-left:2px solid var(--cinnabar);padding:10px 12px;background:#fff8e866;margin-bottom:12px}
+.cresult .pred{font-family:var(--kai);font-size:24px;color:var(--cinnabar);line-height:1.2}
+.cresult .conf{font-family:var(--mono);font-size:10px;color:var(--ink-4);margin-top:3px;letter-spacing:.06em}
+.cresult .truth{font-family:var(--hei);font-size:11px;color:var(--ink-3);margin-top:8px;line-height:1.7}
+.cbar{margin:9px 0}
+.cbar label{display:flex;justify-content:space-between;font-family:var(--hei);font-size:11px;color:var(--ink-3);margin-bottom:4px}
+.cbar label b{font-family:var(--mono);color:var(--ink-2);font-weight:500}
+.cbar .track{height:9px;background:#e9dcc0;border:1px solid var(--line-soft);position:relative}
+.cbar .track i{display:block;height:100%;background:var(--seal);width:0;transition:width .5s}
+.cbar .track i.alt{background:#7a6a4a}
+.truthtabs{display:flex;gap:6px;margin:10px 0 8px;flex-wrap:wrap}
+.truthtabs button{padding:7px 11px;border:1px solid var(--line);background:#f9f1de;font-family:var(--song);font-size:12px;color:var(--ink-3);cursor:pointer;transition:.2s}
+.truthtabs button:hover{background:#fff8e8;color:var(--ink)}
+.truthtabs button.sel{background:var(--seal);border-color:var(--seal);color:#fdf2df}
+.verdict{padding:9px 11px;border:1px solid var(--line-soft);background:#f6ecd6;font-family:var(--hei);font-size:11.5px;line-height:1.7;color:var(--ink-3);min-height:40px}
+.verdict.ok{border-color:#6b8f6a;background:#eef3e8;color:#3f6b4a}
+.verdict.no{border-color:#b98a80;background:#f7e8e2;color:#9c3a2c}
+.cstats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:12px}
+.cstats div{background:#f9f1de;padding:10px 5px;text-align:center}
+.cstats b{display:block;font-family:var(--mono);font-size:18px;color:var(--cinnabar);line-height:1.3}
+.cstats span{font-family:var(--hei);font-size:9.5px;color:var(--ink-3)}
+.cdisclaim{font-family:var(--hei);font-size:10.5px;line-height:1.75;color:var(--ink-4);border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+.cdisclaim b{color:var(--cinnabar);font-weight:500}
+
 .cmp{width:100%;border-collapse:collapse;font-size:13px}
 .cmp th,.cmp td{border-bottom:1px solid var(--line-soft);padding:12px 10px;text-align:left;vertical-align:top;line-height:1.7}
 .cmp thead th{font-family:var(--hei);font-size:10px;letter-spacing:.12em;color:var(--ink-3);border-bottom:1px solid var(--line)}
@@ -113,6 +153,7 @@
   .robot{grid-template-columns:1fr}
   .flow{grid-template-columns:repeat(2,1fr)}
   .lab-grid{grid-template-columns:1fr}
+  .cap-grid{grid-template-columns:1fr}
 }
 @media(max-width:640px){.flow{grid-template-columns:1fr}.lab{padding:18px 14px}}
 </style>
@@ -345,10 +386,78 @@
 
   <div class="wrap"><div class="divider"><i></i></div></div>
 
-  <!-- 肆 联合最短原理 -->
+  <!-- 肆 现场采样 -->
   <section class="wrap">
     <div class="chapter">
       <span class="seal-no">肆</span>
+      <div>
+        <h2>现场采样：让真实世界接进仿真</h2>
+        <p class="sub">开摄像头拍一张，或上传一张图，让机器人用"眼睛"看清物体、做出判断，再把它送进 3D 场景重新规划。你标注真实类别，页面当场统计准确率——这就是一次 AI 应用的现场验证。</p>
+      </div>
+    </div>
+
+    <div class="capture reveal">
+      <div class="lab-bar">
+        <span class="barlabel">采样源</span>
+        <button class="mini solid" id="camBtn">◉ 开启摄像头</button>
+        <button class="mini" id="snapBtn" disabled>▣ 拍照识别</button>
+        <button class="mini" id="uploadBtn">↥ 上传图片</button>
+        <input type="file" id="fileInput" accept="image/*" style="display:none">
+        <span class="spacer"></span>
+        <button class="mini" id="injectBtn" disabled>↳ 注入 3D 场景并规划</button>
+      </div>
+
+      <div class="cap-grid">
+        <div>
+          <div class="cap-view" id="capView">
+            <video id="camVideo" autoplay playsinline muted></video>
+            <canvas id="capPreview" style="display:none"></canvas>
+            <div class="camtag" id="camTag">STANDBY</div>
+            <div class="ph" id="capPh"><b>等待采样</b><span>开启摄像头拍照，或上传一张含有书本 / 瓶子 / 小垃圾的照片</span></div>
+          </div>
+          <div class="cap-shots" id="capShots"></div>
+          <p class="lab-note">
+            识别基于图像的颜色分布、边缘密度与轮廓形状做轻量判别，<b style="color:var(--cinnabar)">不是深度学习模型</b>，只用于演示"感知→判断→决策"的链路；光照与背景会影响结果，所以下方保留人工标注来核对。
+          </p>
+        </div>
+
+        <div class="cpanel">
+          <h4>识别结论</h4>
+          <div class="cresult">
+            <div class="pred" id="capPred">—</div>
+            <div class="conf" id="capConf">置信度 — · 尚未采样</div>
+            <div class="truth" id="capDetail">特征：—</div>
+          </div>
+          <h4>可解释特征</h4>
+          <div class="cbar"><label>边缘密度 <b id="vEdge">—</b></label><div class="track"><i id="bEdge"></i></div></div>
+          <div class="cbar"><label>矩形度 <b id="vRect">—</b></label><div class="track"><i id="bRect" class="alt"></i></div></div>
+          <div class="cbar"><label>高宽比 <b id="vAr">—</b></label><div class="track"><i id="bAr"></i></div></div>
+          <div class="cbar"><label>饱和度 <b id="vSat">—</b></label><div class="track"><i id="bSat" class="alt"></i></div></div>
+
+          <h4 style="margin-top:16px">人工标注（你说了算）</h4>
+          <div class="truthtabs" id="truthTabs">
+            <button data-t="book">书本</button><button data-t="bottle">瓶子</button><button data-t="debris">小垃圾</button><button data-t="none">都不是</button>
+          </div>
+          <div class="verdict" id="capVerdict">采样后请标注真实类别，核对机器判断。</div>
+          <div class="cstats">
+            <div><b id="capN">0</b><span>样本数</span></div>
+            <div><b id="capAcc">—</b><span>准确率</span></div>
+            <div><b id="capHits">0</b><span>判对</span></div>
+          </div>
+          <div class="cdisclaim">
+            <b>边界说明：</b>本模块为纯前端实现，不上传任何图像、不调用云端模型。识别器是可解释的规则/统计方法，能力有限；它验证的是"机器如何感知并决策"，而非工程级视觉精度。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap"><div class="divider"><i></i></div></div>
+
+  <!-- 伍 联合最短原理 -->
+  <section class="wrap">
+    <div class="chapter">
+      <span class="seal-no">伍</span>
       <div>
         <h2>为什么四段要一起算</h2>
         <p class="sub">这是本题真正的创新点：把「停在哪、朝哪」也作为决策变量。</p>
@@ -372,7 +481,7 @@
   <!-- 伍 算法对比 -->
   <section class="wrap">
     <div class="chapter">
-      <span class="seal-no">伍</span>
+      <span class="seal-no">陆</span>
       <div>
         <h2>三种算法，各解决什么问题</h2>
         <p class="sub">引进 RRT 后采用「全局绕障 + 局部朝向精修」的混合架构，才适合这类精确停靠任务。</p>
@@ -393,7 +502,7 @@
   <!-- 陆 边界 -->
   <section class="wrap">
     <div class="chapter">
-      <span class="seal-no">陆</span>
+      <span class="seal-no">柒</span>
       <div>
         <h2>这套设计经得起追问吗</h2>
         <p class="sub">写清楚边界，比报一个漂亮数字更重要。</p>
@@ -1418,6 +1527,281 @@ function loop(){
   drawHUD();
 }
 loop();
+
+/* ============================================================
+   现场采样：真实世界 → 感知 → 判断 → 注入数字孪生 → 重新规划
+   纯前端实现，图像不上传、不调用云端模型。
+   识别器是颜色/边缘/形状统计的启发式方法，能力有限（非深度学习）。
+   ============================================================ */
+(function(){
+  var video=document.getElementById('camVideo');
+  var preview=document.getElementById('capPreview');
+  var ph=document.getElementById('capPh');
+  var camTag=document.getElementById('camTag');
+  var camBtn=document.getElementById('camBtn');
+  var snapBtn=document.getElementById('snapBtn');
+  var uploadBtn=document.getElementById('uploadBtn');
+  var fileInput=document.getElementById('fileInput');
+  var injectBtn=document.getElementById('injectBtn');
+  var shotsEl=document.getElementById('capShots');
+  var verdictEl=document.getElementById('capVerdict');
+
+  var LABEL={book:'书本',bottle:'瓶子',debris:'小垃圾',none:'都不是'};
+  var stream=null;
+  var samples=[];   // {canvas, pred, conf, feat, truth}
+  var current=null;
+  var labeled=0, hits=0;
+
+  function setTag(t,live){camTag.textContent=t;camTag.classList.toggle('live',!!live);}
+  function placeholder(title,desc){
+    ph.style.display='flex';
+    ph.innerHTML='<b>'+title+'</b><span>'+desc+'</span>';
+    preview.style.display='none';
+  }
+  function showCanvas(cv){
+    ph.style.display='none';
+    preview.style.display='block';
+    var g=preview.getContext('2d');
+    preview.width=cv.width;preview.height=cv.height;
+    g.drawImage(cv,0,0);
+  }
+  function log2(m,hl){if(typeof log==='function')log(m,hl);}
+
+  /* ---- 摄像头 ---- */
+  camBtn.addEventListener('click',function(){
+    if(stream){stopCam();return;}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      setTag('CAM 不可用');
+      placeholder('浏览器不支持摄像头','可改用「上传图片」完成同样的采样流程。');
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false})
+      .then(function(s){
+        stream=s;video.srcObject=s;
+        video.style.display='block';preview.style.display='none';ph.style.display='none';
+        camBtn.textContent='■ 关闭摄像头';snapBtn.disabled=false;
+        setTag('CAM LIVE',true);
+        log2('[CAM] 摄像头已开启',true);
+      })
+      .catch(function(err){
+        setTag('CAM 拒绝');
+        placeholder('无法开启摄像头',(err&&err.name==='NotAllowedError'?'权限被拒绝，':'设备不可用，')+'请改用「上传图片」。');
+        log2('[CAM] 开启失败：'+(err&&err.name||'unknown'));
+      });
+  });
+  function stopCam(){
+    if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
+    video.srcObject=null;video.style.display='none';
+    camBtn.textContent='◉ 开启摄像头';snapBtn.disabled=true;
+    setTag('STANDBY');
+    if(!current)placeholder('等待采样','开启摄像头拍照，或上传一张含有书本 / 瓶子 / 小垃圾的照片');
+    log2('[CAM] 已关闭');
+  }
+
+  /* ---- 拍照 / 上传 ---- */
+  function grabVideo(){
+    if(!stream||!video.videoWidth)return null;
+    var cv=document.createElement('canvas');
+    var scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));
+    cv.width=Math.round(video.videoWidth*scale);cv.height=Math.round(video.videoHeight*scale);
+    cv.getContext('2d').drawImage(video,0,0,cv.width,cv.height);
+    return cv;
+  }
+  snapBtn.addEventListener('click',function(){
+    var cv=grabVideo();
+    if(!cv){setTag('无画面');return;}
+    acceptFrame(cv,'现场拍照');
+  });
+  uploadBtn.addEventListener('click',function(){fileInput.click();});
+  fileInput.addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0];if(!f)return;
+    if(!/^image\//.test(f.type)){setTag('非图片');return;}
+    var url=URL.createObjectURL(f);
+    var img=new Image();
+    img.onload=function(){
+      var cv=document.createElement('canvas');
+      var scale=Math.min(1,640/Math.max(img.width,img.height));
+      cv.width=Math.round(img.width*scale);cv.height=Math.round(img.height*scale);
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      URL.revokeObjectURL(url);
+      if(stream)stopCam();
+      acceptFrame(cv,'上传图片 · '+f.name);
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);setTag('读取失败');};
+    img.src=url;
+    e.target.value='';
+  });
+
+  /* ---- 图像分析：真实运行的统计/启发式判别器 ---- */
+  function analyze(cv){
+    var W=160,H=120;
+    var c=document.createElement('canvas');c.width=W;c.height=H;
+    var g=c.getContext('2d',{willReadFrequently:true});
+    g.drawImage(cv,0,0,W,H);
+    var d=g.getImageData(0,0,W,H).data;
+    // 以四角均值估计背景
+    var cs=[[2,2],[W-3,2],[2,H-3],[W-3,H-3]],br=0,bgg=0,bb=0;
+    cs.forEach(function(p){var i=(p[1]*W+p[0])*4;br+=d[i];bgg+=d[i+1];bb+=d[i+2];});
+    br/=4;bgg/=4;bb/=4;
+    var mask=new Uint8Array(W*H),minx=W,miny=H,maxx=0,maxy=0,fg=0,satSum=0;
+    for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+      var i=(y*W+x)*4;
+      var diff=Math.abs(d[i]-br)+Math.abs(d[i+1]-bgg)+Math.abs(d[i+2]-bb);
+      if(diff>58){
+        mask[y*W+x]=1;fg++;
+        if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;
+        var mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);
+        satSum+=mx?(mx-mn)/mx:0;
+      }
+    }
+    var edges=0;
+    for(var y=0;y<H-1;y++)for(var x=0;x<W-1;x++){
+      if(mask[y*W+x]!==mask[y*W+x+1])edges++;
+      if(mask[y*W+x]!==mask[(y+1)*W+x])edges++;
+    }
+    // 连通分量计数（4-邻域，忽略小于阈值的噪点）：区分整块 vs 多个碎块
+    var seen=new Uint8Array(W*H), blobs=0;
+    for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+      var idx=y*W+x;
+      if(!mask[idx]||seen[idx])continue;
+      blobs++;var stack=[idx],sz=0;seen[idx]=1;
+      while(stack.length){
+        var q=stack.pop(),qx=q%W,qy=(q-qx)/W;sz++;
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){
+          var nx=qx+d[0],ny=qy+d[1];
+          if(nx>=0&&nx<W&&ny>=0&&ny<H){var ni=ny*W+nx;if(mask[ni]&&!seen[ni]){seen[ni]=1;stack.push(ni);}}
+        });
+      }
+      if(sz<12)blobs--; // 过滤小噪点
+    }
+    if(blobs<0)blobs=0;
+    var bw=maxx-minx+1,bh=maxy-miny+1;
+    var rect=fg/Math.max(1,bw*bh);       // 填充率：前景对包围盒的占比
+    var ar=bw/Math.max(1,bh);            // 高宽比：<1 竖长，>1 横长
+    var elong=Math.abs(Math.log(Math.max(0.05,ar))); // 细长程度（偏离正方越多越大）
+    var edgeD=edges/(W*H);               // 边缘密度
+    var sat=fg?satSum/fg:0;              // 平均饱和度
+    var cover=fg/(W*H);                  // 前景占比
+    function bell(v,c,s){var z=(v-c)/s;return Math.exp(-0.5*z*z);}
+    // 书本：一整块(blobs≈1)、填充率高、接近矩形、边缘密度低
+    var sBook=bell(blobs,1,1.2)*bell(rect,0.72,0.32)*bell(elong,0.15,0.5)*bell(edgeD,0.04,0.07);
+    // 瓶子：一整块、细长(elong 大)、填充率中等
+    var sBottle=bell(blobs,1,1.2)*bell(elong,1.0,0.55)*bell(rect,0.45,0.3)*(cover>0.08?1:0.5);
+    // 小垃圾：多个碎块(blobs≥2)、填充率低、边缘密度高
+    var sDebris=bell(blobs,4,2.5)*bell(rect,0.30,0.25)*bell(edgeD,0.06,0.06)*(cover<0.35?1.2:0.8);
+    var sum=sBook+sBottle+sDebris+1e-9;
+    var probs={book:sBook/sum,bottle:sBottle/sum,debris:sDebris/sum};
+    var pred='book';
+    if(probs.bottle>probs[pred])pred='bottle';
+    if(probs.debris>probs[pred])pred='debris';
+    var quality=Math.min(1,fg/(W*H*0.02));   // 前景太少则整体压低置信度
+    return {pred:pred,conf:probs[pred]*quality,probs:probs,
+            feat:{edge:edgeD,rect:rect,ar:ar,sat:sat,cover:cover,blobs:blobs}};
+  }
+
+  function acceptFrame(cv,srcName){
+    var r=analyze(cv);
+    var s={canvas:cv,pred:r.pred,conf:r.conf,feat:r.feat,truth:null};
+    samples.push(s);current=s;
+    showCanvas(cv);
+    setTag('SAMPLED');
+    injectBtn.disabled=false;
+    renderResult(s,srcName);
+    renderShots();
+    renderStats();
+    log2('[SENSE] '+srcName+' → 判断 '+LABEL[r.pred]+' · 置信 '+(r.conf*100).toFixed(0)+'%',true);
+  }
+
+  function bar(id,v,val){
+    var e=document.getElementById(id);if(e)e.style.width=Math.max(0,Math.min(100,v*100))+'%';
+    var t=document.getElementById('v'+id.slice(1));if(t)t.textContent=val;
+  }
+  function renderResult(s,srcName){
+    document.getElementById('capPred').textContent=LABEL[s.pred];
+    document.getElementById('capConf').textContent='置信度 '+(s.conf*100).toFixed(0)+'% · '+(srcName||'样本');
+    var f=s.feat;
+    document.getElementById('capDetail').textContent=
+      '连通块 '+f.blobs+' · 填充率 '+f.rect.toFixed(2)+' · 高宽比 '+f.ar.toFixed(2)+' · 边缘 '+f.edge.toFixed(3);
+    bar('bEdge',Math.min(1,f.edge/0.18),f.edge.toFixed(3));
+    bar('bRect',Math.min(1,f.rect),f.rect.toFixed(2));
+    bar('bAr',Math.min(1,f.ar/3.5),f.ar.toFixed(2));
+    bar('bSat',Math.min(1,f.sat),f.sat.toFixed(2));
+    verdictEl.className='verdict';
+    verdictEl.textContent='请标注真实类别，核对机器判断。';
+    Array.prototype.forEach.call(truthTabs.children,function(b){b.classList.remove('sel');});
+  }
+
+  function renderStats(){
+    document.getElementById('capN').textContent=samples.length;
+    document.getElementById('capAcc').textContent=labeled?(hits/labeled*100).toFixed(0)+'%':'—';
+    document.getElementById('capHits').textContent=hits+'/'+labeled;
+  }
+  function renderShots(){
+    shotsEl.innerHTML='';
+    samples.forEach(function(s,i){
+      var b=document.createElement('button');
+      b.className='shot'+(s===current?' on':'');
+      b.innerHTML='<b>'+(i+1)+'</b>'+LABEL[s.pred]+(s.truth?' ✓':'');
+      b.title='点击查看第 '+(i+1)+' 个样本';
+      b.addEventListener('click',function(){
+        current=s;showCanvas(s.canvas);injectBtn.disabled=false;
+        renderResult(s,'样本 '+(i+1));renderShots();
+      });
+      shotsEl.appendChild(b);
+    });
+  }
+
+  /* ---- 人工标注核对 ---- */
+  truthTabs.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    if(!current){verdictEl.className='verdict no';verdictEl.textContent='请先采样一张图片。';return;}
+    var truth=b.dataset.t;
+    if(current.truth===null){labeled++;if(truth===current.pred)hits++;}
+    else{
+      // 改标注：撤销旧的命中再计新的
+      if(current.truth===current.pred)hits--;
+      if(truth===current.pred)hits++;
+    }
+    current.truth=truth;
+    Array.prototype.forEach.call(truthTabs.children,function(x){x.classList.toggle('sel',x===b);});
+    var ok=(truth===current.pred);
+    verdictEl.className='verdict '+(ok?'ok':'no');
+    verdictEl.textContent=ok
+      ? '✓ 判断正确：机器说是'+LABEL[current.pred]+'，实际也是'+LABEL[truth]+'。'
+      : '✗ 判断有误：机器说是'+LABEL[current.pred]+'，实际是'+LABEL[truth]+'。';
+    renderStats();renderShots();
+    log2('[VERIFY] 标注 '+LABEL[truth]+' · '+(ok?'命中':'未中'),ok);
+  });
+
+  /* ---- 注入 3D 场景：把采样图贴到对应物体并重规划 ---- */
+  injectBtn.addEventListener('click',function(){
+    if(!current)return;
+    var key=current.pred;
+    var mesh=key==='book'?bookMesh:key==='bottle'?bottleMesh:debrisMesh;
+    var tex=new THREE.CanvasTexture(current.canvas);tex.encoding=THREE.sRGBEncoding;
+    var main=null;mesh.traverse(function(o){if(!main&&o.isMesh)main=o;});
+    if(main){
+      if(!main.userData.origMat)main.userData.origMat=main.material;
+      main.material=new THREE.MeshStandardMaterial({map:tex,roughness:.85,metalness:.02});
+      main.material.needsUpdate=true;
+    }
+    // 视角切回上帝视角，便于看到注入结果
+    Array.prototype.forEach.call(document.getElementById('viewTabs').children,function(x){x.classList.toggle('on',x.dataset.v==='orbit');});
+    viewMode='orbit';updateCamera();
+    if(typeof clearDynamicObstacles==='function')clearDynamicObstacles();
+    setStage('SENSE','现场采样的「'+LABEL[key]+'」已注入场景，正在重算联合最优路径');
+    log2('[INJECT] 现场 '+LABEL[key]+' → 3D 场景 · 置信 '+(current.conf*100).toFixed(0)+'%',true);
+    if(typeof recomputeNow==='function')recomputeNow();
+    // recomputeNow 内部异步刷新状态，稍后覆盖为注入完成提示，给出明确反馈
+    setTimeout(function(){
+      setStage('INJECTED','现场「'+LABEL[key]+'」已注入 · 联合最优 '+(document.getElementById('mJoint').textContent||'—'));
+    },140);
+    document.getElementById('stage3d').scrollIntoView({behavior:'smooth',block:'center'});
+  });
+
+  renderStats();
+})();
+
 
 /* 初始计算 */
 setTimeout(recomputeNow,120);
