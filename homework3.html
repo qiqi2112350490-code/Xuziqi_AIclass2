@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2e7cf">
 <title>卷叁 · 会伸手的扫地机器人｜课业墨存</title>
-<meta name="description" content="人工智能概论第三次作业：带折叠机械臂的扫地机器人，在可旋转缩放的 3D 仿真房间里，用联合最短规划连续完成书本上架与瓶子入桶，混合 A*、RRT-Connect、Informed RRT* 三种算法当场计算，含机械臂逆运动学与摆动时间；并支持摄像头/上传图片现场采样、物体识别与人工标注验证，把真实世界注入仿真重新规划。">
+<meta name="description" content="人工智能概论第三次作业：带折叠机械臂的扫地机器人，在可旋转缩放的 3D 仿真房间里，用联合最短规划连续完成书本上架与瓶子入桶，混合 A*、RRT-Connect、Informed RRT* 三种算法当场计算，含机械臂逆运动学与摆动时间；并支持摄像头/上传图片现场采样、物体识别与人工标注验证，把真实世界注入仿真重新规划；新增传感器压力测试台，可铺设玻璃/地毯/镜面/强光陷阱，对比纯雷达、视觉融合、多传感器三种方案的碰撞与误停。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -132,6 +132,24 @@
 .cdisclaim{font-family:var(--hei);font-size:10.5px;line-height:1.75;color:var(--ink-4);border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
 .cdisclaim b{color:var(--cinnabar);font-weight:500}
 
+/* 传感器压力测试台 */
+.stress{border:1px solid var(--line);background:#fbf5e7;padding:24px 26px 26px}
+.stress-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(285px,.78fr);gap:22px;align-items:start}
+.stress-view{border:1px solid var(--line);background:#efe2c6;position:relative;overflow:hidden}
+.stress-view canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.stress-view .vtag{position:absolute;left:10px;top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#6f6552;background:#f7ecd4cc;padding:4px 8px;border:1px solid var(--line);pointer-events:none}
+.paintbtn{padding:7px 9px;border:1px solid var(--line);background:#f9f1de;font-family:var(--hei);font-size:11px;color:var(--ink-3);cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:5px}
+.paintbtn i{width:11px;height:11px;border:1px solid var(--line-soft);display:inline-block}
+.paintbtn:hover{background:#fff8e8}
+.paintbtn.on{background:var(--seal);border-color:var(--seal);color:#fdf2df}
+.stress-legend{display:flex;gap:11px;flex-wrap:wrap;margin-top:10px;font-family:var(--hei);font-size:10px;color:var(--ink-3)}
+.stress-legend i{display:inline-block;width:11px;height:11px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
+.sdetail{margin-top:11px;border:1px solid var(--line-soft);background:#f6ecd6;padding:10px 11px;font-family:var(--mono);font-size:10px;line-height:1.95;color:var(--ink-3)}
+.sdetail .row{display:flex;justify-content:space-between}
+.sdetail b{color:var(--ink-2);font-weight:500}
+.sdetail .pass{color:#4c7a52}.sdetail .fail{color:#9c3a2c}
+.cmp tr.best td{background:#eef3e8;color:#3f6b4a}
+
 .cmp{width:100%;border-collapse:collapse;font-size:13px}
 .cmp th,.cmp td{border-bottom:1px solid var(--line-soft);padding:12px 10px;text-align:left;vertical-align:top;line-height:1.7}
 .cmp thead th{font-family:var(--hei);font-size:10px;letter-spacing:.12em;color:var(--ink-3);border-bottom:1px solid var(--line)}
@@ -154,6 +172,7 @@
   .flow{grid-template-columns:repeat(2,1fr)}
   .lab-grid{grid-template-columns:1fr}
   .cap-grid{grid-template-columns:1fr}
+  .stress-grid{grid-template-columns:1fr}
 }
 @media(max-width:640px){.flow{grid-template-columns:1fr}.lab{padding:18px 14px}}
 </style>
@@ -454,10 +473,111 @@
 
   <div class="wrap"><div class="divider"><i></i></div></div>
 
-  <!-- 伍 联合最短原理 -->
+  <!-- 伍 传感器压力测试 -->
   <section class="wrap">
     <div class="chapter">
       <span class="seal-no">伍</span>
+      <div>
+        <h2>压力测试：当传感器被地面欺骗</h2>
+        <p class="sub">路径规划得再好，只要"眼睛"看错，一样会撞、会停、会漏扫。这里是全页最能上手玩的部分：自己铺地面、选传感器、调阈值，看机器人在你的陷阱里怎么表现。</p>
+      </div>
+    </div>
+
+    <div class="stress reveal">
+      <div class="lab-bar">
+        <span class="barlabel">铺地面 · 在房间内点击或拖动</span>
+        <button class="paintbtn on" data-m="floor"><i style="background:#ded2b6"></i>普通地面</button>
+        <button class="paintbtn" data-m="glass"><i style="background:#a9c8d8"></i>透明玻璃</button>
+        <button class="paintbtn" data-m="carpet"><i style="background:#4a3f34"></i>深色地毯</button>
+        <button class="paintbtn" data-m="mirror"><i style="background:#b9c6d6"></i>镜面反光</button>
+        <button class="paintbtn" data-m="light"><i style="background:#e7d586"></i>强光斑</button>
+        <span class="spacer"></span>
+        <button class="mini" id="presetBtn">⚑ 一键布陷阱</button>
+        <button class="mini" id="clearMapBtn">清空</button>
+      </div>
+
+      <div class="stress-grid">
+        <div>
+          <div class="stress-view">
+            <canvas id="stressCanvas" width="588" height="420"></canvas>
+            <div class="vtag" id="stressTag">READY · 纯雷达</div>
+          </div>
+          <div class="stress-legend">
+            <span><i style="background:#ded2b6"></i>可扫</span>
+            <span><i style="background:#a9c8d8"></i>玻璃(真障碍)</span>
+            <span><i style="background:#4a3f34"></i>地毯(暗色)</span>
+            <span><i style="background:#b9c6d6"></i>镜面(反光)</span>
+            <span><i style="background:#e7d586"></i>强光斑</span>
+            <span><i style="background:#8a2f22"></i>已扫描</span>
+          </div>
+          <p class="lab-note">
+            机器人按蛇形路线逐格清扫。每格先用当前感知方案算"障碍置信度"，与阈值比较：判为障碍就绕开（可能误停），判为可走就压上去（可能撞玻璃）。这就是真实扫地机器人<i>悬崖传感器、激光雷达、视觉融合</i>每天面对的取舍。
+          </p>
+        </div>
+
+        <div class="panel">
+          <h4>感知方案</h4>
+          <div class="tabs" id="strategyTabs">
+            <button class="on" data-s="lidar">纯雷达</button>
+            <button data-s="fusion">视觉融合</button>
+            <button data-s="robust">多传感器</button>
+          </div>
+          <p class="lab-note" id="stratDesc" style="margin:9px 0 0">只用激光雷达回波判断，成本最低。</p>
+
+          <div class="slider" style="margin-top:16px">
+            <label>障碍判定阈值 <b id="thVal">0.50</b></label>
+            <input type="range" id="confTh" min="0.15" max="0.85" step="0.05" value="0.5">
+          </div>
+          <p class="lab-note" style="margin:0 0 12px">阈值低＝宁可错停也不撞（误停多、碰撞少）；阈值高＝宁可撞也不停（相反）。</p>
+
+          <div class="readout">
+            <div><b id="stCover">0%</b><span>覆盖率</span></div>
+            <div><b id="stHit">0</b><span>碰撞</span></div>
+            <div><b id="stStop">0</b><span>误停</span></div>
+          </div>
+          <div class="readout" style="grid-template-columns:1fr">
+            <div><b id="stScore">—</b><span>综合得分（覆盖率 − 碰撞×8 − 误停×1.5）</span></div>
+          </div>
+
+          <div class="statusbox" style="min-height:64px">
+            <div class="badge" id="stBadge">STANDBY</div>
+            <div class="msg" id="stMsg" style="font-size:12.5px">铺好地面后点「开始清扫」。</div>
+          </div>
+          <div class="lab-bar" style="margin-bottom:0">
+            <button class="mini solid" id="runBtn">▶ 开始清扫</button>
+            <button class="mini" id="pauseBtn" disabled>⏸ 暂停</button>
+            <button class="mini" id="resetBtn">↺ 复位</button>
+          </div>
+          <div class="sdetail" id="sensorDetail">
+            <div class="row"><span>悬停格子查看传感器读数</span></div>
+          </div>
+          <div class="logbox" id="stressLog" style="max-height:120px"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:22px">
+        <div class="lab-bar" style="margin-bottom:10px">
+          <span class="barlabel">三种感知方案 · 同一张地图对比</span>
+          <span class="spacer"></span>
+          <button class="mini solid" id="compareBtn">⇄ 立即对比</button>
+        </div>
+        <table class="cmp" id="stressCmp">
+          <thead><tr><th>感知方案</th><th>用了哪些传感器</th><th>覆盖率</th><th>碰撞</th><th>误停</th><th>得分</th></tr></thead>
+          <tbody><tr><td colspan="6" style="color:var(--ink-4);font-family:var(--hei)">点「立即对比」，在当前地图上跑完三种方案。</td></tr></tbody>
+        </table>
+        <p class="lab-note">
+          这张表是可复现的验证结果：同一随机地图、同一阈值下，谁更能扛住"传感器欺骗"，一目了然。真实机器人正是靠<i>多传感器冗余 + 置信度融合</i>（ToF 补激光盲区、视觉辨材质、超声探玻璃）来降低这两类错误。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap"><div class="divider"><i></i></div></div>
+
+  <!-- 陆 联合最短原理 -->
+  <section class="wrap">
+    <div class="chapter">
+      <span class="seal-no">陆</span>
       <div>
         <h2>为什么四段要一起算</h2>
         <p class="sub">这是本题真正的创新点：把「停在哪、朝哪」也作为决策变量。</p>
@@ -481,7 +601,7 @@
   <!-- 伍 算法对比 -->
   <section class="wrap">
     <div class="chapter">
-      <span class="seal-no">陆</span>
+      <span class="seal-no">柒</span>
       <div>
         <h2>三种算法，各解决什么问题</h2>
         <p class="sub">引进 RRT 后采用「全局绕障 + 局部朝向精修」的混合架构，才适合这类精确停靠任务。</p>
@@ -502,7 +622,7 @@
   <!-- 陆 边界 -->
   <section class="wrap">
     <div class="chapter">
-      <span class="seal-no">柒</span>
+      <span class="seal-no">捌</span>
       <div>
         <h2>这套设计经得起追问吗</h2>
         <p class="sub">写清楚边界，比报一个漂亮数字更重要。</p>
@@ -1800,6 +1920,237 @@ loop();
   });
 
   renderStats();
+})();
+
+
+/* ============================================================
+   伍 · 传感器压力测试台（独立 2D 仿真，不干扰 3D 场景）
+   ============================================================ */
+(function(){
+  'use strict';
+  var cv=document.getElementById('stressCanvas');
+  if(!cv)return;
+  var ctx=cv.getContext('2d');
+  var COLS=14,ROWS=10,CELL=42;
+  var logEl=document.getElementById('stressLog');
+
+  // 材质：c 底色 / truth 是否真障碍 / note 说明
+  var MAT={
+    floor :{c:'#ded2b6',truth:0,note:'可扫地面'},
+    glass :{c:'#a9c8d8',truth:1,note:'透明玻璃（真障碍）'},
+    carpet:{c:'#4a3f34',truth:0,note:'深色地毯（可扫）'},
+    mirror:{c:'#b9c6d6',truth:0,note:'镜面反光（可扫）'},
+    light :{c:'#e7d586',truth:0,note:'强光斑（可扫）'}
+  };
+  // 各感知方案对每种材质输出的"障碍置信度"（>=阈值则判为障碍而绕开）
+  var SENSE={
+    lidar :{name:'纯雷达',desc:'只用激光雷达回波判断，成本最低。玻璃会穿透、深色会吸波、镜面会乱反射。',
+            v:{floor:.05,glass:.05,carpet:.75,mirror:.80,light:.70}},
+    fusion:{name:'视觉融合',desc:'激光雷达 + 摄像头，用视觉补一部分误判。玻璃能被看见，但反光与过曝仍然棘手。',
+            v:{floor:.05,glass:.65,carpet:.25,mirror:.55,light:.55}},
+    robust:{name:'多传感器',desc:'激光 + 视觉 + ToF/结构光冗余融合，置信度投票。光照和材质都很难骗过它。',
+            v:{floor:.05,glass:.90,carpet:.10,mirror:.12,light:.10}}
+  };
+
+  var grid=[],marks=[],PATH=[],strat='lidar',th=0.5,paint='floor',hover=null;
+  var run={i:0,timer:null,playing:false,covered:0,hit:0,stop:0};
+
+  function blank(){var g=[];for(var y=0;y<ROWS;y++){var r=[];for(var x=0;x<COLS;x++)r.push('floor');g.push(r);}return g;}
+  function initGrid(){grid=blank();marks=blankEmpty();}
+  function blankEmpty(){var g=[];for(var y=0;y<ROWS;y++){var r=[];for(var x=0;x<COLS;x++)r.push('');g.push(r);}return g;}
+  function newGrid(g){for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++){grid[y][x]=g[y][x]||'floor';marks[y][x]='';}}
+  function makePath(){var p=[];for(var y=0;y<ROWS;y++){if(y%2===0){for(var x=0;x<COLS;x++)p.push([x,y]);}else{for(var x=COLS-1;x>=0;x--)p.push([x,y]);}}return p;}
+  function slog(s,hl){var d=document.createElement('div');if(hl)d.className='hl';d.textContent=s;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;}
+
+  function judge(mat){var obs=SENSE[strat].v[mat],blocked=obs>=th,truth=MAT[mat].truth;
+    if(blocked)return truth?'avoid':'stop';   // 绕开：真障碍=正确绕行；可扫=误停
+    return truth?'hit':'cover';               // 压上去：真障碍=碰撞；可扫=覆盖
+  }
+  function sim(sk,thv){
+    var cov=0,hit=0,stop=0,scan=0;
+    for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++){
+      var mat=grid[y][x];if(MAT[mat].truth===0)scan++;
+      var blocked=SENSE[sk].v[mat]>=thv,truth=MAT[mat].truth;
+      if(!blocked){if(truth)hit++;else cov++;}else{if(!truth)stop++;}
+    }
+    var rate=scan?cov/scan:0;
+    return {cov:cov,hit:hit,stop:stop,scan:scan,rate:rate,
+            score:Math.max(0,Math.round(rate*100-hit*8-stop*1.5))};
+  }
+  function scannable(){var n=0;for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++)if(!MAT[grid[y][x]].truth)n++;return n;}
+
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++){
+      var m=grid[y][x],mat=MAT[m],px=x*CELL,py=y*CELL;
+      ctx.fillStyle=mat.c;ctx.fillRect(px,py,CELL,CELL);
+      if(m==='glass'){
+        ctx.strokeStyle='rgba(60,110,130,.35)';ctx.lineWidth=1;ctx.beginPath();
+        ctx.moveTo(px,py+CELL);ctx.lineTo(px+CELL,py);
+        ctx.moveTo(px+CELL/2,py);ctx.lineTo(px+CELL,py+CELL/2);
+        ctx.moveTo(px,py+CELL/2);ctx.lineTo(px+CELL/2,py+CELL);ctx.stroke();
+      }else if(m==='carpet'){
+        ctx.fillStyle='rgba(255,255,255,.07)';for(var k=4;k<CELL;k+=7)ctx.fillRect(px+3,py+k,CELL-6,1);
+      }else if(m==='mirror'){
+        ctx.fillStyle='rgba(255,255,255,.30)';ctx.fillRect(px+5,py+6,CELL-10,4);ctx.fillRect(px+5,py+17,CELL-16,2);
+      }else if(m==='light'){
+        var g=ctx.createRadialGradient(px+CELL/2,py+CELL/2,2,px+CELL/2,py+CELL/2,CELL/2);
+        g.addColorStop(0,'rgba(255,252,220,.9)');g.addColorStop(1,'rgba(255,240,150,0)');
+        ctx.fillStyle=g;ctx.fillRect(px,py,CELL,CELL);
+      }
+      ctx.strokeStyle='rgba(90,70,45,.16)';ctx.lineWidth=1;ctx.strokeRect(px+.5,py+.5,CELL-1,CELL-1);
+      var mk=marks[y][x];
+      if(mk==='cover'){ctx.fillStyle='rgba(150,60,45,.16)';ctx.fillRect(px+2,py+2,CELL-4,CELL-4);}
+      else if(mk==='hit'){
+        ctx.strokeStyle='#a83224';ctx.lineWidth=3;ctx.strokeRect(px+2,py+2,CELL-4,CELL-4);
+        ctx.beginPath();ctx.moveTo(px+9,py+9);ctx.lineTo(px+CELL-9,py+CELL-9);
+        ctx.moveTo(px+CELL-9,py+9);ctx.lineTo(px+9,py+CELL-9);ctx.stroke();
+      }else if(mk==='stop'){
+        ctx.fillStyle='rgba(190,150,40,.4)';ctx.fillRect(px+2,py+2,CELL-4,CELL-4);
+        ctx.fillStyle='#61490c';ctx.font='bold 17px monospace';ctx.fillText('!',px+CELL/2-4,py+CELL/2+6);
+      }else if(mk==='avoid'){
+        ctx.strokeStyle='rgba(70,120,90,.65)';ctx.lineWidth=2;ctx.strokeRect(px+3,py+3,CELL-6,CELL-6);
+      }
+    }
+    if(hover){ctx.strokeStyle='#8a2f22';ctx.lineWidth=2;ctx.strokeRect(hover[0]*CELL+1,hover[1]*CELL+1,CELL-2,CELL-2);}
+    if(run.playing&&run.i<PATH.length){
+      var rp=PATH[Math.min(run.i,PATH.length-1)],rx=rp[0]*CELL+CELL/2,ry=rp[1]*CELL+CELL/2;
+      ctx.fillStyle='#2c2a22';ctx.beginPath();ctx.arc(rx,ry,10,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#f3e6c8';ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle='#d9553f';ctx.beginPath();ctx.arc(rx+6,ry-6,3,0,Math.PI*2);ctx.fill();
+    }
+  }
+
+  function updateRun(){
+    var sc=scannable(),rate=sc?run.covered/sc:0;
+    document.getElementById('stCover').textContent=(rate*100).toFixed(0)+'%';
+    document.getElementById('stHit').textContent=run.hit;
+    document.getElementById('stStop').textContent=run.stop;
+    document.getElementById('stScore').textContent=Math.max(0,Math.round(rate*100-run.hit*8-run.stop*1.5));
+  }
+  function step(){
+    if(!run.playing)return;
+    if(run.i>=PATH.length){finish();return;}
+    var p=PATH[run.i],x=p[0],y=p[1],mat=grid[y][x],r=judge(mat);
+    if(r==='cover'){run.covered++;marks[y][x]='cover';}
+    else if(r==='hit'){run.hit++;marks[y][x]='hit';slog('[HIT] ('+x+','+y+') '+MAT[mat].note+' 被判可走 → 碰撞！',true);}
+    else if(r==='stop'){run.stop++;marks[y][x]='stop';slog('[STOP] ('+x+','+y+') '+MAT[mat].note+' 被误判为障碍 → 误停漏扫');}
+    else{marks[y][x]='avoid';}
+    run.i++;draw();updateRun();
+    run.timer=setTimeout(step,18);
+  }
+  function start(){
+    if(run.playing)return;
+    if(run.i>=PATH.length)resetRun();
+    run.playing=true;
+    document.getElementById('runBtn').disabled=true;
+    document.getElementById('pauseBtn').disabled=false;
+    document.getElementById('stBadge').textContent='RUNNING';
+    document.getElementById('stMsg').textContent='正在按蛇形路线清扫…';
+    document.getElementById('stressTag').textContent='RUN · '+SENSE[strat].name+' · 阈值'+th.toFixed(2);
+    slog('[RUN] 开始 · '+SENSE[strat].name+' · 阈值 '+th.toFixed(2));
+    step();
+  }
+  function pause(){
+    run.playing=false;clearTimeout(run.timer);
+    document.getElementById('runBtn').disabled=false;
+    document.getElementById('pauseBtn').disabled=true;
+    document.getElementById('stBadge').textContent='PAUSED';
+    document.getElementById('stMsg').textContent='已暂停在第 '+run.i+' 格，可继续。';
+    document.getElementById('stressTag').textContent='PAUSE · '+SENSE[strat].name;
+  }
+  function finish(){
+    run.playing=false;clearTimeout(run.timer);
+    document.getElementById('runBtn').disabled=false;
+    document.getElementById('pauseBtn').disabled=true;
+    document.getElementById('stBadge').textContent='DONE';
+    document.getElementById('stMsg').textContent='清扫完成 · 碰撞 '+run.hit+' · 误停 '+run.stop+'。点「立即对比」看三方案差异。';
+    document.getElementById('stressTag').textContent='DONE · '+SENSE[strat].name;
+    slog('[DONE] 覆盖 '+document.getElementById('stCover').textContent+' · 碰撞 '+run.hit+' · 误停 '+run.stop,true);
+    draw();
+  }
+  function resetRun(){
+    clearTimeout(run.timer);run.playing=false;run.i=0;run.covered=0;run.hit=0;run.stop=0;
+    marks=blankEmpty();
+    document.getElementById('runBtn').disabled=false;
+    document.getElementById('pauseBtn').disabled=true;
+    document.getElementById('stBadge').textContent='READY';
+    document.getElementById('stMsg').textContent='铺好地面后点「开始清扫」。';
+    document.getElementById('stressTag').textContent='READY · '+SENSE[strat].name;
+    logEl.innerHTML='';updateRun();draw();
+  }
+  function preset(){
+    var g=blank();
+    [[3,2],[4,2],[10,6],[11,6],[11,7],[7,4]].forEach(function(q){g[q[1]][q[0]]='glass';});
+    for(var x=1;x<=4;x++)g[7][x]='carpet';
+    for(var x=8;x<=10;x++)g[1][x]='mirror';
+    [[2,4],[12,3],[6,8]].forEach(function(q){g[q[1]][q[0]]='light';});
+    newGrid(g);resetRun();slog('[MAP] 已布陷阱：玻璃×6 · 地毯×4 · 镜面×3 · 强光×3',true);
+  }
+  function compare(){
+    var keys=['lidar','fusion','robust'],best=-1,bkey='';
+    keys.forEach(function(k){var r=sim(k,th);if(r.score>best){best=r.score;bkey=k;}});
+    var tb=document.querySelector('#stressCmp tbody');tb.innerHTML='';
+    keys.forEach(function(k){
+      var r=sim(k,th),tr=document.createElement('tr');if(k===bkey)tr.className='best';
+      tr.innerHTML='<td>'+SENSE[k].name+'</td><td>'+SENSE[k].desc+'</td><td class="num">'+(r.rate*100).toFixed(0)+
+        '%</td><td class="num">'+r.hit+'</td><td class="num">'+r.stop+'</td><td class="num"><b>'+r.score+'</b></td>';
+      tb.appendChild(tr);
+    });
+    slog('[COMPARE] 三方案对比完成 · 当前地图最优：'+SENSE[bkey].name+'（'+best+' 分）',true);
+  }
+  function cellAt(e){
+    var r=cv.getBoundingClientRect();
+    var x=Math.floor((e.clientX-r.left)/r.width*COLS),y=Math.floor((e.clientY-r.top)/r.height*ROWS);
+    return (x>=0&&x<COLS&&y>=0&&y<ROWS)?[x,y]:null;
+  }
+  function showHover(p){
+    var d=document.getElementById('sensorDetail');
+    if(!p){d.innerHTML='<div class="row"><span>悬停格子查看传感器读数</span></div>';return;}
+    var m=grid[p[1]][p[0]],mat=MAT[m],ok0=(SENSE.lidar.v[m]>=th)===!!mat.truth;
+    var h='<div class="row"><span>格子 ('+p[0]+','+p[1]+')</span><b>'+mat.note+'</b></div>';
+    h+='<div class="row" style="color:var(--ink-4)"><span>真实：'+(mat.truth?'障碍':'可扫')+' · 阈值 '+th.toFixed(2)+'</span></div>';
+    ['lidar','fusion','robust'].forEach(function(k){
+      var obs=SENSE[k].v[m],blocked=obs>=th,ok=blocked===!!mat.truth;
+      h+='<div class="row"><span>'+SENSE[k].name+' '+obs.toFixed(2)+' → '+(blocked?'绕开':'压上去')+
+         '</span><b class="'+(ok?'pass':'fail')+'">'+(ok?'✓ 对':'✗ 错')+'</b></div>';
+    });
+    d.innerHTML=h;
+  }
+  var painting=false;
+  cv.addEventListener('pointerdown',function(e){painting=true;var p=cellAt(e);if(p){grid[p[1]][p[0]]=paint;marks[p[1]][p[0]]='';draw();showHover(p);}});
+  cv.addEventListener('pointermove',function(e){var p=cellAt(e);hover=p;if(painting&&p){grid[p[1]][p[0]]=paint;marks[p[1]][p[0]]='';draw();}else draw();showHover(p);});
+  window.addEventListener('pointerup',function(){painting=false;});
+  cv.addEventListener('pointerleave',function(){hover=null;draw();showHover(null);});
+
+  Array.prototype.forEach.call(document.querySelectorAll('.paintbtn'),function(b){
+    b.addEventListener('click',function(){
+      Array.prototype.forEach.call(document.querySelectorAll('.paintbtn'),function(x){x.classList.remove('on');});
+      b.classList.add('on');paint=b.dataset.m;
+    });
+  });
+  Array.prototype.forEach.call(document.getElementById('strategyTabs').children,function(b){
+    b.addEventListener('click',function(){
+      Array.prototype.forEach.call(document.getElementById('strategyTabs').children,function(x){x.classList.remove('on');});
+      b.classList.add('on');strat=b.dataset.s;
+      document.getElementById('stratDesc').textContent=SENSE[strat].desc;
+      resetRun();slog('[SENSE] 切换方案 → '+SENSE[strat].name+'；点「开始清扫」重跑');
+    });
+  });
+  document.getElementById('confTh').addEventListener('input',function(e){
+    th=parseFloat(e.target.value);document.getElementById('thVal').textContent=th.toFixed(2);
+    document.getElementById('stressTag').textContent=(run.playing?'RUN · ':'READY · ')+SENSE[strat].name+' · 阈值'+th.toFixed(2);
+    showHover(hover);
+  });
+  document.getElementById('runBtn').addEventListener('click',start);
+  document.getElementById('pauseBtn').addEventListener('click',pause);
+  document.getElementById('resetBtn').addEventListener('click',resetRun);
+  document.getElementById('presetBtn').addEventListener('click',preset);
+  document.getElementById('clearMapBtn').addEventListener('click',function(){newGrid(blank());resetRun();slog('[MAP] 已清空全部地面');});
+  document.getElementById('compareBtn').addEventListener('click',compare);
+
+  initGrid();PATH=makePath();draw();updateRun();
+  slog('[READY] 压力测试台就绪 · 当前 '+SENSE[strat].name+' · 阈值 '+th.toFixed(2));
 })();
 
 
