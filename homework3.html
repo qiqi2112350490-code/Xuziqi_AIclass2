@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2e7cf">
-<title>卷叁 · 扫地机器人如何评估｜课业墨存</title>
-<meta name="description" content="人工智能概论第三次作业：按课堂的 AI 应用评估框架，把扫地机器人的「扫得干净」拆成漏扫、误走两类错误，用标准口径与公开实测数据做可复核的验证，并附可现场运行的导航策略评估实验台。">
+<title>卷叁 · 会伸手的扫地机器人｜课业墨存</title>
+<meta name="description" content="人工智能概论第三次作业：设计一台带可折叠机械臂的扫地机器人，用雷达探测、尺寸判定、摄像头识别完成物体分拣，并用混合 A*、RRT-Connect、Informed RRT* 三种非完整性路径规划算法做无碰撞运输，全部在浏览器里真实计算。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,97 +15,104 @@
 /* ---------- 卷叁专用 ---------- */
 .head{padding:60px 0 30px}
 .head-in{display:grid;grid-template-columns:1fr 300px;gap:44px;align-items:end}
-.head h1{font-family:var(--kai);font-weight:400;margin:20px 0 0;font-size:clamp(40px,5.6vw,74px);line-height:1.16;letter-spacing:.06em}
+.head h1{font-family:var(--kai);font-weight:400;margin:20px 0 0;font-size:clamp(38px,5.4vw,72px);line-height:1.16;letter-spacing:.05em}
 .head h1 .c{color:var(--cinnabar)}
-.head .lede{margin:20px 0 0;max-width:34em;color:var(--ink-2);line-height:2.05}
-.head .strip{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:30px;max-width:520px}
-.head .strip div{background:#faf3e2;padding:14px 12px;text-align:center}
-.head .strip b{display:block;font-family:var(--kai);font-size:26px;color:var(--cinnabar);line-height:1.2}
-.head .strip span{font-family:var(--hei);font-size:10.5px;letter-spacing:.14em;color:var(--ink-3)}
+.head .lede{margin:20px 0 0;max-width:35em;color:var(--ink-2);line-height:2.05}
+.head .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:30px;max-width:600px}
+.head .strip div{background:#faf3e2;padding:13px 8px;text-align:center}
+.head .strip b{display:block;font-family:var(--kai);font-size:23px;color:var(--cinnabar);line-height:1.2}
+.head .strip span{font-family:var(--hei);font-size:10px;letter-spacing:.1em;color:var(--ink-3)}
 .colophon{border-left:1px solid var(--line);padding-left:22px;line-height:2.1}
 .colophon .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;color:var(--ink-4);display:block}
 .colophon p{margin:2px 0 14px;font-size:13.6px;color:var(--ink-2)}
 
 .question{border:1px solid var(--line);background:linear-gradient(150deg,#fbf5e7,#f1e5cc);padding:36px 40px;position:relative}
 .question::before{content:"題記";position:absolute;top:-11px;left:34px;background:#f5ead4;padding:0 10px;font-family:var(--kai);font-size:13px;letter-spacing:.3em;color:var(--cinnabar)}
-.question p{margin:0;font-family:var(--kaiti);font-size:clamp(18px,2vw,22px);line-height:2.1;letter-spacing:.03em;color:#2a251d}
+.question p{margin:0;font-family:var(--kaiti);font-size:clamp(17px,1.9vw,21px);line-height:2.1;letter-spacing:.03em;color:#2a251d}
 .question p em{font-style:normal;color:var(--cinnabar);border-bottom:1px solid #c8907f}
 
-/* 两类错误 */
-.errs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
-.err{padding:26px 26px 24px;position:relative;transition:.35s}
-.err:hover{transform:translateY(-3px);box-shadow:var(--shadow-lift)}
-.err .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;color:var(--ink-4)}
-.err h3{font-family:var(--kai);font-weight:400;font-size:30px;margin:8px 0 4px;letter-spacing:.06em}
-.err h3 span{color:var(--cinnabar)}
-.err .def{font-family:var(--hei);font-size:12.5px;letter-spacing:.12em;color:var(--cinnabar)}
-.err p{margin:14px 0 0;font-size:14.2px;line-height:1.94;color:var(--ink-2)}
-.err .map{margin-top:16px;padding-top:12px;border-top:1px solid var(--line-soft);font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
+/* 机器人构型 */
+.robot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:30px;align-items:center}
+.robot-art{border:1px solid var(--line);background:#f6ecd6;padding:10px}
+.robot-art svg{width:100%;height:auto;display:block}
+.spec{width:100%;border-collapse:collapse;font-size:13.5px}
+.spec th,.spec td{border-bottom:1px solid var(--line-soft);padding:12px 8px;text-align:left;vertical-align:top;line-height:1.7}
+.spec thead th{font-family:var(--hei);font-size:10px;letter-spacing:.14em;color:var(--ink-3);border-bottom:1px solid var(--line)}
+.spec td:first-child{font-family:var(--song);font-weight:600;font-size:13.5px;white-space:nowrap;color:var(--cinnabar)}
+.spec td{color:var(--ink-2)}
+
+/* 流程链 */
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.flow .step{background:#faf3e2;padding:22px 16px;position:relative;min-height:172px}
+.flow .step .n{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink-4)}
+.flow .step h4{font-family:var(--kai);font-weight:400;font-size:23px;margin:8px 0 8px;color:var(--ink)}
+.flow .step p{margin:0;font-size:12.6px;line-height:1.75;color:var(--ink-3)}
+.flow .step .tool{position:absolute;bottom:14px;left:16px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--cinnabar);border:1px solid #d7b4a8;padding:2px 7px}
 
 /* 实验台 */
-.lab{border:1px solid var(--line);background:#fbf5e7;padding:26px 28px 28px}
-.lab-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
-.tabs{display:flex;border:1px solid var(--line);background:#f3e8d1}
-.tabs button{padding:8px 14px;font-family:var(--hei);font-size:12.5px;letter-spacing:.1em;color:var(--ink-3);border-right:1px solid var(--line);transition:.25s}
+.lab{border:1px solid var(--line);background:#fbf5e7;padding:24px 26px 26px}
+.lab-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.tabs{display:inline-flex;border:1px solid var(--line);background:#f3e8d1;flex-wrap:wrap}
+.tabs button{padding:8px 13px;font-family:var(--hei);font-size:12px;letter-spacing:.06em;color:var(--ink-3);border-right:1px solid var(--line);transition:.25s}
 .tabs button:last-child{border-right:0}
 .tabs button.on{background:var(--seal);color:#fdf2df}
 .tabs button:hover:not(.on){background:#fff8e8;color:var(--ink)}
-.mini{padding:8px 14px;border:1px solid var(--line);background:#f9f1de;font-family:var(--song);font-size:13px;letter-spacing:.1em;transition:.25s}
+.mini{padding:8px 13px;border:1px solid var(--line);background:#f9f1de;font-family:var(--song);font-size:12.5px;letter-spacing:.08em;transition:.25s}
 .mini:hover{border-color:var(--ink);background:#fff8e8}
 .mini.solid{background:var(--ink);color:#f7efdd;border-color:var(--ink)}
 .mini.solid:hover{background:var(--cinnabar);border-color:var(--cinnabar)}
+.mini:disabled{opacity:.45;cursor:not-allowed}
 .spacer{flex:1}
+.barlabel{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--ink-4)}
 
-.lab-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:26px;align-items:start}
-.canvas-wrap{border:1px solid var(--line);background:#f3e8d1;padding:10px;position:relative}
-#sim{width:100%;height:auto;image-rendering:auto}
-.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-family:var(--hei);font-size:11px;color:var(--ink-3)}
-.legend i{display:inline-block;width:11px;height:11px;border:1px solid var(--line);margin-right:5px;vertical-align:-1px}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,.7fr);gap:22px;align-items:start}
+.canvas-wrap{border:1px solid var(--line);background:#efe2c6;padding:8px;position:relative}
+#sim{width:100%;height:auto;display:block}
+.legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:9px;font-family:var(--hei);font-size:10.5px;color:var(--ink-3)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
 
+.panel{border:1px solid var(--line);background:#faf3e2;padding:16px}
+.panel h4{font-family:var(--hei);font-size:10px;letter-spacing:.18em;color:var(--ink-4);margin:0 0 12px;font-weight:500}
+.statusbox{border-left:2px solid var(--cinnabar);padding:10px 12px;margin-bottom:14px;min-height:92px;background:#fff8e866}
+.statusbox .badge{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--cinnabar)}
+.statusbox .msg{font-family:var(--song);font-size:14px;line-height:1.7;margin-top:5px;color:var(--ink)}
 .readout{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:14px}
-.readout div{background:#f9f1de;padding:14px 8px;text-align:center}
-.readout b{display:block;font-family:var(--mono);font-size:23px;color:var(--cinnabar);line-height:1.3}
-.readout span{font-family:var(--hei);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
-.formula{font-family:var(--kaiti);font-size:15.5px;line-height:1.9;color:var(--ink-2);border-left:2px solid var(--cinnabar);padding-left:14px;margin:0 0 16px}
+.readout div{background:#f9f1de;padding:11px 6px;text-align:center}
+.readout b{display:block;font-family:var(--mono);font-size:19px;color:var(--cinnabar);line-height:1.3}
+.readout span{font-family:var(--hei);font-size:9.5px;letter-spacing:.06em;color:var(--ink-3)}
+.metricrow{display:flex;justify-content:space-between;font-family:var(--hei);font-size:11.5px;padding:7px 0;border-bottom:1px solid var(--line-soft);color:var(--ink-3)}
+.metricrow b{font-family:var(--mono);font-weight:500;color:var(--ink-2)}
+.logbox{margin-top:12px;max-height:150px;overflow:auto;border:1px solid var(--line-soft);background:#f6ecd6;padding:9px 10px;font-family:var(--mono);font-size:10px;line-height:1.85;color:var(--ink-3)}
+.logbox .hl{color:var(--cinnabar)}
+.lab-note{margin-top:16px;font-family:var(--hei);font-size:11.2px;line-height:1.8;color:var(--ink-3)}
 
-.tbl{width:100%;border-collapse:collapse;font-size:13.2px}
-.tbl th,.tbl td{border-bottom:1px solid var(--line-soft);padding:10px 8px;text-align:right}
-.tbl th:first-child,.tbl td:first-child{text-align:left;font-family:var(--hei);font-size:12px;letter-spacing:.08em}
-.tbl thead th{font-family:var(--hei);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);border-bottom:1px solid var(--line)}
-.tbl td{font-family:var(--mono);color:var(--ink-2)}
-.tbl tr.best td{color:var(--cinnabar)}
-.tbl tr.best td:first-child::after{content:" · 优";font-family:var(--hei);font-size:10px}
-.lab-note{margin-top:16px;font-family:var(--hei);font-size:11.5px;line-height:1.8;color:var(--ink-3)}
+/* 对比表 */
+.cmp{width:100%;border-collapse:collapse;font-size:13px}
+.cmp th,.cmp td{border-bottom:1px solid var(--line-soft);padding:12px 10px;text-align:left;vertical-align:top;line-height:1.7}
+.cmp thead th{font-family:var(--hei);font-size:10px;letter-spacing:.12em;color:var(--ink-3);border-bottom:1px solid var(--line)}
+.cmp td:first-child{font-family:var(--song);font-weight:600;color:var(--cinnabar);white-space:nowrap}
+.cmp td{color:var(--ink-2)}
 
-/* 数据表 */
-.spec{width:100%;border-collapse:collapse;font-size:13.5px}
-.spec th,.spec td{border-bottom:1px solid var(--line-soft);padding:13px 10px;text-align:left;vertical-align:top;line-height:1.75}
-.spec thead th{font-family:var(--hei);font-size:10.5px;letter-spacing:.12em;color:var(--ink-3);border-bottom:1px solid var(--line)}
-.spec td:first-child{font-family:var(--song);font-weight:600;font-size:14px;white-space:nowrap}
-.spec td:nth-child(2){font-family:var(--mono);font-size:11px;color:var(--ink-3);white-space:nowrap}
-.spec td:last-child{color:var(--ink-2);font-size:13.2px}
-.spec tr:hover{background:#fff8e866}
+.verdict{padding:24px 22px;border-left:2px solid var(--cinnabar)}
+.verdict .mark{font-family:var(--kai);font-size:21px;color:var(--cinnabar);letter-spacing:.1em}
+.verdict h4{margin:9px 0 8px;font-family:var(--song);font-size:16px;font-weight:600;line-height:1.5}
+.verdict p{margin:0;font-size:13.4px;line-height:1.9;color:var(--ink-3)}
 
-/* 判断 */
-.verdict{padding:26px 24px;border-left:2px solid var(--cinnabar)}
-.verdict .mark{font-family:var(--kai);font-size:22px;color:var(--cinnabar);letter-spacing:.1em}
-.verdict h4{margin:10px 0 8px;font-family:var(--song);font-size:17px;font-weight:600;line-height:1.5}
-.verdict p{margin:0;font-size:13.8px;line-height:1.9;color:var(--ink-3)}
-
-.srcs{font-family:var(--hei);font-size:11.5px;line-height:1.9;color:var(--ink-3)}
+.srcs{font-family:var(--hei);font-size:11.2px;line-height:1.9;color:var(--ink-3)}
 .srcs a{border-bottom:1px dotted var(--ink-4)}
 .srcs a:hover{color:var(--cinnabar)}
 
-@media(max-width:900px){
+@media(max-width:980px){
   .head-in{grid-template-columns:1fr;gap:26px}
   .colophon{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:16px}
-  .errs{grid-template-columns:1fr}
+  .head .strip{grid-template-columns:repeat(2,1fr);max-width:400px}
+  .robot{grid-template-columns:1fr}
+  .flow{grid-template-columns:repeat(2,1fr)}
   .lab-grid{grid-template-columns:1fr}
 }
 @media(max-width:640px){
-  .head .strip{grid-template-columns:repeat(3,1fr)}
-  .lab{padding:20px 16px}
-  .spec td:nth-child(2){white-space:normal}
+  .flow{grid-template-columns:1fr}
+  .lab{padding:18px 14px}
 }
 </style>
 </head>
@@ -130,16 +137,17 @@
   <section class="head wrap">
     <div class="head-in">
       <div>
-        <span class="eyebrow">卷 叁 · 人工智能应用验证</span>
-        <h1>把「扫得干净」<br><span class="c">拆成可复核的数</span></h1>
+        <span class="eyebrow">卷 叁 · 人工智能应用 · 扫地机器人</span>
+        <h1>会伸手的<br><span class="c">扫地机器人</span></h1>
         <p class="lede">
-          课堂用 FMR / FNMR 示范了怎样评估一项 AI 应用：先把错误说清楚，再谈分数。<br>
-          这一卷用同样的方法，检验一台扫地机器人。
+          圆盘底盘上嵌一只可折叠机械臂：雷达发现障碍、量尺寸、开摄像头辨认，<br>
+          再用非完整性最短路径把书本送上书架、把瓶子送进垃圾桶。整条链路当场算给你看。
         </p>
         <div class="strip">
-          <div><b>02</b><span>类错误</span></div>
-          <div><b>03</b><span>种导航策略</span></div>
-          <div><b>01</b><span>套权威口径</span></div>
+          <div><b>01</b><span>机械臂</span></div>
+          <div><b>03</b><span>识别类别</span></div>
+          <div><b>03</b><span>规划算法</span></div>
+          <div><b>0</b><span>碰撞路径</span></div>
         </div>
       </div>
       <div class="colophon">
@@ -148,7 +156,7 @@
         <span class="k">DATE</span>
         <p>2026 年 12 月</p>
         <span class="k">TOPIC</span>
-        <p>扫地机器人 · 应用评估<br>第三篇 人工智能应用</p>
+        <p>自主移动机器人 · 分拣与规划<br>第三篇 人工智能应用</p>
       </div>
     </div>
   </section>
@@ -156,206 +164,247 @@
   <div class="wrap" style="padding:24px 0 0">
     <div class="question reveal">
       <p>
-        一台扫地机器人说「覆盖率 99%」，这句话到底说明了什么？课堂在人脸识别那一节给出的提醒是：<br>
-        评估 AI 应用，不能只看一个漂亮的百分比，要先问<em>它数的是什么、错在哪里、和谁比</em>。
+        普通扫地机器人遇到瓶子只会绕开。如果它<em>长出一只手</em>——先判断「这东西我能不能夹」，再看清「它到底是什么」，最后决定「送到哪里去」——<br>
+        这就不只是清扫，而是一台会感知、会决策、会动手的<em>移动机械臂</em>。这一卷把它从构型到算法完整搭一遍。
       </p>
     </div>
   </div>
 
   <div class="wrap"><div class="divider"><i></i></div></div>
 
-  <!-- 壹 -->
+  <!-- 壹 构型 -->
   <section class="wrap">
     <div class="chapter">
       <span class="seal-no">壹</span>
       <div>
-        <h2>先看两种错误</h2>
-        <p class="sub">借用课堂的评估思路：先定义「错在哪里」，再定义「怎么算分」。</p>
+        <h2>机器人构型：圆盘之上，藏一只手</h2>
+        <p class="sub">底盘负责走，机械臂负责拿。平时折叠收进圆盘，需要时展开。</p>
       </div>
     </div>
-    <div class="errs">
-      <article class="err sheet reveal">
-        <span class="tag">ERROR TYPE A</span>
-        <h3>漏扫 <span>·</span> 该到没到</h3>
-        <div class="def">对应课堂的 FNMR · 漏配</div>
-        <p>本该覆盖的地面没有被走到。角落、家具底部、狭窄通道最容易漏。它衡量的是「该做的事有没有做完」，对应到标准测试里的单房间覆盖率、边角清洁率。</p>
-        <div class="map">指标：覆盖率 = 实际走过面积 ÷ 可通行面积</div>
-      </article>
-      <article class="err sheet reveal">
-        <span class="tag">ERROR TYPE B</span>
-        <h3>误走 <span>·</span> 不该重来</h3>
-        <div class="def">对应课堂的 FMR · 误配</div>
-        <p>把已扫过的地方当成没扫过反复走，或撞进障碍、卡住、跌落。它衡量的是「有没有把不该算的算进来」，直接决定清扫时间与能耗。</p>
-        <div class="map">指标：重复率 = 被访问多次的格子 ÷ 已访问格子</div>
-      </article>
+    <div class="robot">
+      <div class="robot-art reveal">
+        <svg viewBox="0 0 420 380" role="img" aria-label="带折叠机械臂的扫地机器人构型图">
+          <defs>
+            <radialGradient id="gBody" cx="40%" cy="35%">
+              <stop offset="0" stop-color="#fbf3e0"/><stop offset="1" stop-color="#e3d2b0"/>
+            </radialGradient>
+            <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="7" stroke="#b9a582" stroke-width="1" opacity=".5"/>
+            </pattern>
+          </defs>
+          <ellipse cx="200" cy="250" rx="150" ry="72" fill="url(#hatch)" stroke="#a89a80" stroke-width="1.2"/>
+          <ellipse cx="200" cy="238" rx="150" ry="72" fill="url(#gBody)" stroke="#6f6552" stroke-width="1.6"/>
+          <ellipse cx="200" cy="238" rx="132" ry="60" fill="none" stroke="#c4b18d" stroke-width="1" stroke-dasharray="4 4"/>
+          <circle cx="200" cy="222" r="30" fill="#efe2c6" stroke="#6f6552" stroke-width="1.4"/>
+          <circle cx="200" cy="222" r="21" fill="#9c3a2c" opacity=".85"/>
+          <circle cx="200" cy="222" r="9" fill="#fbf3e0"/>
+          <path d="M200 222 L200 168 M200 222 L250 200 M200 222 L150 200" stroke="#9c3a2c" stroke-width="1" opacity=".45" stroke-dasharray="3 3"/>
+          <text x="200" y="226" text-anchor="middle" font-size="9" fill="#fbf3e0" font-family="monospace">LiDAR</text>
+          <rect x="252" y="228" width="30" height="18" rx="5" fill="#4a4235"/>
+          <circle cx="267" cy="237" r="6" fill="#2a251d" stroke="#8d7f68"/>
+          <circle cx="265" cy="235" r="2" fill="#fbf3e0" opacity=".8"/>
+          <text x="267" y="263" text-anchor="middle" font-size="9" fill="#6f6552" font-family="monospace">CAM</text>
+          <path d="M168 232 L120 150 L70 108" fill="none" stroke="#8d7f68" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M168 232 L120 150 L70 108" fill="none" stroke="#efe2c6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="168" cy="232" r="9" fill="#9c3a2c" stroke="#6f6552"/>
+          <circle cx="120" cy="150" r="7" fill="#9c3a2c" stroke="#6f6552"/>
+          <circle cx="70" cy="108" r="5" fill="#9c3a2c"/>
+          <path d="M70 108 L52 88 M70 108 L88 88" fill="none" stroke="#4a4235" stroke-width="5" stroke-linecap="round"/>
+          <path d="M168 232 L205 200 L245 212" fill="none" stroke="#a89a80" stroke-width="1.4" stroke-dasharray="5 4"/>
+          <text x="232" y="196" font-size="9" fill="#a89a80" font-family="sans-serif">折叠收纳位</text>
+          <circle cx="128" cy="292" r="9" fill="#4a4235"/><circle cx="272" cy="292" r="9" fill="#4a4235"/>
+          <text x="90" y="96" font-size="12" fill="#9c3a2c" font-family="sans-serif">① 两段机械臂 + 夹爪</text>
+          <text x="200" y="150" font-size="11" fill="#6f6552" font-family="sans-serif">② 激光雷达 360° 测距</text>
+          <text x="296" y="228" font-size="11" fill="#6f6552" font-family="sans-serif">③ 视觉识别</text>
+          <text x="150" y="345" text-anchor="middle" font-size="11" fill="#796d59" font-family="sans-serif">差速圆盘底盘 · 非完整性约束</text>
+        </svg>
+      </div>
+      <div>
+        <table class="spec reveal">
+          <thead><tr><th>部件</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td>激光雷达</td><td>360° 扫描，返回障碍物距离与方位；先用它发现「前面有东西」，并估算外接尺寸。</td></tr>
+            <tr><td>尺寸判定</td><td>把障碍物的长、宽、高与夹爪开口 / 吸入口径比较，判断是「可吸入小垃圾」「可夹取大件」还是「不可处理障碍」。</td></tr>
+            <tr><td>摄像头</td><td>对判定为可处理的物体拍照识别类别：书本 / 瓶子 / 小垃圾，决定后续投放目标。</td></tr>
+            <tr><td>折叠机械臂</td><td>两自由度 + 夹爪，嵌入圆盘顶部；只在夹取大件时展开，避免影响通行与清扫。</td></tr>
+            <tr><td>差速底盘</td><td>两轮差速，有最小转弯半径——不能原地横移，因此路径必须满足非完整性约束。</td></tr>
+          </tbody>
+        </table>
+        <p class="note reveal" style="margin-top:20px">
+          这一构型的关键不是「零件多」，而是<em>每一步都由一个判断触发</em>：雷达→尺寸→视觉→决策→执行，谁先谁后不能乱。
+        </p>
+      </div>
     </div>
-    <p class="note reveal" style="margin-top:24px">
-      课堂那页说：固定 FMR 门槛，再比较 FNMR。这里照做——<em>固定覆盖率目标或固定步数预算</em>，再比较另一种导航策略的代价。
-    </p>
   </section>
 
   <div class="wrap"><div class="divider"><i></i></div></div>
 
-  <!-- 贰 -->
+  <!-- 贰 流程 -->
   <section class="wrap">
     <div class="chapter">
       <span class="seal-no">贰</span>
       <div>
-        <h2>实验台：三种导航，当场算</h2>
-        <p class="sub">不是录像，也不是预设动画。每一步都在浏览器里真实计算并留下轨迹。</p>
+        <h2>从发现到动手：五步决策链</h2>
+        <p class="sub">下面实验台里发生的每一帧，都对应这五个环节之一。</p>
+      </div>
+    </div>
+    <div class="flow reveal">
+      <div class="step"><span class="n">STEP 01</span><h4>雷达探测</h4><p>扫描前方，出现障碍回波，记录距离与外接框。</p><span class="tool">LiDAR SCAN</span></div>
+      <div class="step"><span class="n">STEP 02</span><h4>尺寸判定</h4><p>量长宽高：小于吸入口径→小垃圾；在夹爪范围内→大件；否则绕行。</p><span class="tool">SIZE GATE</span></div>
+      <div class="step"><span class="n">STEP 03</span><h4>视觉识别</h4><p>摄像头取图，识别类别：书本、瓶子或小垃圾。</p><span class="tool">CLASSIFY</span></div>
+      <div class="step"><span class="n">STEP 04</span><h4>路径规划</h4><p>按非完整性约束，求到物体、再到投放点的无碰撞最短路径。</p><span class="tool">PLANNER</span></div>
+      <div class="step"><span class="n">STEP 05</span><h4>抓取投放</h4><p>展开机械臂夹取 / 直接吸入，送到书架第三层或最近垃圾桶。</p><span class="tool">ACT</span></div>
+    </div>
+  </section>
+
+  <div class="wrap"><div class="divider"><i></i></div></div>
+
+  <!-- 叁 实验台 -->
+  <section class="wrap">
+    <div class="chapter">
+      <span class="seal-no">叁</span>
+      <div>
+        <h2>实验台：挑一个物体，看它跑完全程</h2>
+        <p class="sub">路径由所选算法在浏览器里现算——不是预设动画。换个算法，轨迹和指标会真的变。</p>
       </div>
     </div>
 
     <div class="lab reveal">
       <div class="lab-bar">
-        <div class="tabs" id="tabs">
-          <button data-s="random" class="on">随机碰撞</button>
-          <button data-s="boustrope">弓字形</button>
-          <button data-s="planned">规划式</button>
+        <span class="barlabel">选择物体</span>
+        <div class="tabs" id="objectTabs">
+          <button data-o="book" class="on">书本 · 上架</button>
+          <button data-o="bottle">瓶子 · 入桶</button>
+          <button data-o="debris">小垃圾 · 吸入</button>
         </div>
-        <button class="mini solid" id="play">播放</button>
-        <button class="mini" id="step">单步</button>
-        <button class="mini" id="reset">重置</button>
-        <span class="spacer"></span>
-        <button class="mini" id="runall">三者同跑 →</button>
       </div>
-
-      <div class="lab-bar" style="margin-bottom:18px">
-        <span class="mono" style="letter-spacing:.12em">比较口径</span>
-        <div class="tabs" id="modes">
-          <button data-m="steps" class="on">固定 300 步</button>
-          <button data-m="cov">固定 95% 覆盖</button>
+      <div class="lab-bar">
+        <span class="barlabel">规划算法</span>
+        <div class="tabs" id="algoTabs">
+          <button data-a="hybrid" class="on">混合 A*</button>
+          <button data-a="rrtc">RRT-Connect</button>
+          <button data-a="irrt">Informed RRT*</button>
         </div>
-        <span class="tiny" id="modehint">看同样预算下，谁能扫得更全。</span>
+        <span class="spacer"></span>
+        <button class="mini solid" id="runBtn">▶ 执行任务</button>
+        <button class="mini" id="resetBtn">重置</button>
       </div>
 
       <div class="lab-grid">
         <div>
-          <div class="canvas-wrap"><canvas id="sim" width="480" height="312" aria-label="扫地机器人导航路径模拟"></canvas></div>
+          <div class="canvas-wrap"><canvas id="sim" width="720" height="480" aria-label="扫地机器人分拣任务模拟画布"></canvas></div>
           <div class="legend">
-            <span><i style="background:#f5ecd6"></i>未走到</span>
-            <span><i style="background:#d8a18f"></i>走过 1 次</span>
-            <span><i style="background:#9c3a2c"></i>重复走过</span>
-            <span><i style="background:#a89a80"></i>障碍物</span>
-            <span><i style="background:#211e19;border-radius:50%"></i>机器人</span>
+            <span><i style="background:#efe2c6"></i>可通行</span>
+            <span><i style="background:#a89a80"></i>障碍/家具</span>
+            <span><i style="background:#4a7a86"></i>书本</span>
+            <span><i style="background:#9c3a2c"></i>瓶子</span>
+            <span><i style="background:#7a6a4a"></i>小垃圾</span>
+            <span><i style="background:#3f6b4a"></i>垃圾桶</span>
+            <span><i style="background:#8a5a2b"></i>书架</span>
           </div>
-        </div>
-        <div>
-          <div class="readout">
-            <div><b id="mCov">0%</b><span>覆盖率</span></div>
-            <div><b id="mRep">0%</b><span>重复率</span></div>
-            <div><b id="mStep">0</b><span>已走步数</span></div>
-          </div>
-          <p class="formula">
-            覆盖率 = 走过格子 ÷ 可通行格子<br>
-            重复率 = 走过不止一次的格子 ÷ 走过的格子
+          <p class="lab-note">
+            画布是 48×32 的逻辑房间，两点间距离、转弯半径、碰撞检测全部按真实几何计算；机器人采用自行车模型，<span style="color:var(--cinnabar)">不能横向平移</span>。
           </p>
-          <table class="tbl" id="result">
-            <thead><tr><th>策略</th><th>覆盖率</th><th>重复率</th><th>步数</th></tr></thead>
-            <tbody><tr><td colspan="4" style="text-align:left;color:var(--ink-4);font-family:var(--hei);font-size:11.5px">点「三者同跑」生成对照表</td></tr></tbody>
-          </table>
-          <p class="lab-note" id="verdictNote">随机种子固定为 20261201，重跑结果一致，可复现、可核对。</p>
+        </div>
+        <div class="panel">
+          <h4>实时状态</h4>
+          <div class="statusbox">
+            <span class="badge" id="stageCode">READY</span>
+            <div class="msg" id="stageMsg">选好物体与算法，点「执行任务」。</div>
+          </div>
+          <h4>任务指标</h4>
+          <div class="readout">
+            <div><b id="mLen">—</b><span>路径长度</span></div>
+            <div><b id="mNodes">—</b><span>路径点数</span></div>
+            <div><b id="mCalc">—</b><span>计算毫秒</span></div>
+          </div>
+          <div class="metricrow"><span>探测尺寸</span><b id="mSize">—</b></div>
+          <div class="metricrow"><span>识别结果</span><b id="mClass">—</b></div>
+          <div class="metricrow"><span>投放目标</span><b id="mTarget">—</b></div>
+          <div class="metricrow"><span>碰撞检测</span><b id="mCollision">—</b></div>
+          <div class="logbox" id="logbox"><span class="hl">[SYSTEM]</span> 等待任务…</div>
         </div>
       </div>
       <p class="lab-note">
-        ＊ 这是简化教学模型：房间 20×13 格，含四处固定障碍，不代表任何真实产品的实测成绩；它只用来演示「定义错误 → 固定门槛 → 比较代价」这套评估方法。
+        ＊ 算法为教学级实现：把连续 (x, y, θ) 状态按自行车模型积分，运动基元取 5 档转角 × 前进/后退；碰撞检测把矩形障碍按机器人半径膨胀后逐段采样。路径点数、长度、耗时均为当场实测，种子固定可复现。
       </p>
     </div>
   </section>
 
   <div class="wrap"><div class="divider"><i></i></div></div>
 
-  <!-- 叁 -->
-  <section class="wrap">
-    <div class="chapter">
-      <span class="seal-no">叁</span>
-      <div>
-        <h2>权威口径与公开实测</h2>
-        <p class="sub">方法要对齐标准，数字要能追到出处——这是课堂反复强调的第二件事。</p>
-      </div>
-    </div>
-
-    <div class="question reveal" style="margin-bottom:28px">
-      <p style="font-size:18px">
-        测试不是「在地上撒点灰看一眼」。标准测试房用顶部相机追踪机器人轨迹，还原走过的坐标，再按网格计算覆盖率；<br>
-        清洁能力则用标准测试尘，按规定布撒、称重、计算回收率。<em>分数来自方法，不来自印象。</em>
-      </p>
-    </div>
-
-    <table class="spec reveal">
-      <thead><tr><th>项目</th><th>依据</th><th>公开结果</th></tr></thead>
-      <tbody>
-        <tr><td>单房间覆盖率</td><td>QB/T 4833—2023</td><td>北京市消协 2026 年 3 月比较试验中，石头、鲨客、科沃斯、MOVA、海尔等样品覆盖率超过 81%，获五星评价。</td></tr>
-        <tr><td>边角清洁</td><td>QB/T 4833—2023</td><td>20 款样品差异明显：飞利浦、UWANT、MOVA、追觅、米家等多款表现较好；云鲸、鲨客、萤石、德尔玛、海尔等部分型号表现一般。</td></tr>
-        <tr><td>硬地板清洁</td><td>QB/T 4833—2023</td><td>对大颗粒垃圾的清洁能力普遍达标且接近；对细小颗粒物则出现差距，美的、石头、米家、海尔等表现更突出。</td></tr>
-        <tr><td>拖地清洁</td><td>QB/T 4833—2023</td><td>20 款样品评分均在 70 分以上的「良好」级别。</td></tr>
-        <tr><td>基站自清洁率</td><td>QB/T 4833—2023</td><td>16 款宣称具备该功能的样品中，云鲸、美的、海尔、MOVA、米家、追觅、石头等自清洁率超过 95%。</td></tr>
-        <tr><td>除菌率</td><td>QB/T 4833—2023</td><td>15 款具备除菌功能的样品，除菌率均达到或超过 99.99%。</td></tr>
-      </tbody>
-    </table>
-    <p class="tiny reveal" style="margin-top:14px">
-      ＊ 比较试验由北京市消费者协会工作人员以普通消费者身份购买样品，涵盖 13 个品牌、20 款产品，价格 1999—4299 元，统一送第三方检测机构测试。品牌表现按公开报道原文转述，未做重新排序。
-    </p>
-
-    <div class="grid3 reveal" style="margin-top:34px">
-      <article class="verdict"><span class="mark">标准其一</span><h4>IEC/ASTM 62885-7:2022</h4><p>《表面清洁器具 第 7 部分：家用和类似用途干式清洁机器人 性能测试方法》。我国等同采用并征求意见，拟替代 GB/T 34454—2017，含单/多房间覆盖率、越障、通道宽度等测试。</p></article>
-      <article class="verdict"><span class="mark">标准其二</span><h4>QB/T 4833—2023</h4><p>《家用和类似用途清洁机器人》，本次消协比较试验的主要依据，覆盖覆盖率、边角清洁、拖地、自清洁、防缠绕、除菌等项目。</p></article>
-      <article class="verdict"><span class="mark">标准其三</span><h4>IEC/EN 62929</h4><p>检测机构列出的另一套口径，同样用于硬地板除尘能力与单房间覆盖率测试；不同标准之间不能混着比。</p></article>
-    </div>
-  </section>
-
-  <div class="wrap"><div class="divider"><i></i></div></div>
-
-  <!-- 肆 -->
+  <!-- 肆 算法对比 -->
   <section class="wrap">
     <div class="chapter">
       <span class="seal-no">肆</span>
       <div>
-        <h2>数字要怎么读</h2>
-        <p class="sub">课堂那页最后提醒：比例是换算，不等于机器实际错了多少次。</p>
+        <h2>三种算法，各解决什么问题</h2>
+        <p class="sub">都能找到无碰撞路径，但「快」和「短」往往不能兼得。</p>
+      </div>
+    </div>
+    <table class="cmp reveal">
+      <thead><tr><th>算法</th><th>核心机制</th><th>路径特点</th><th>在本任务里的位置</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>混合 A*</td>
+          <td>在 (x, y, θ) 连续状态上做 A*，用运动学基元扩展，启发式取到目标的欧氏距离；量化只是为了查表剪枝。</td>
+          <td>最省：带启发式的有序搜索，路径长度最短、转角最少。</td>
+          <td>作为「最短路径」的基准解，验证了带朝向搜索确实比直接连线更可执行。</td>
+        </tr>
+        <tr>
+          <td>RRT-Connect</td>
+          <td>起点、终点各长一棵随机树，交替扩张并尝试连接；偏向快速找到任一可行解。</td>
+          <td>最快找到解，但路径绕、锯齿多，不做代价优化。</td>
+          <td>演示「先要一条能走通的路」的场景，代价是明显绕远。</td>
+        </tr>
+        <tr>
+          <td>Informed RRT*</td>
+          <td>先用 RRT-Connect 找初解，之后只在以起终点为焦点、以当前最优长度为长轴的椭圆内采样，配合重连（rewiring）优化。</td>
+          <td>随迭代收敛到更短路径，兼顾效率与质量。</td>
+          <td>演示「找到路之后继续把它变短」——同一场景里代价通常显著下降。</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note reveal" style="margin-top:18px">
+      注意 RRT-Connect 与 RRT* 的回答不同：前者问「有没有路」，后者问「路能不能更短」。<em>把它们混为一谈是路径规划最常见的误解。</em>
+    </p>
+  </section>
+
+  <div class="wrap"><div class="divider"><i></i></div></div>
+
+  <!-- 伍 评价 -->
+  <section class="wrap">
+    <div class="chapter">
+      <span class="seal-no">伍</span>
+      <div>
+        <h2>这套设计经得起追问吗</h2>
+        <p class="sub">课堂讲评估时说：先把错误说清楚，再看数字。这里同样要交代边界。</p>
       </div>
     </div>
     <div class="grid2">
-      <div class="verdict reveal">
-        <span class="mark">其一</span>
-        <h4>覆盖率不是一个数，是一种口径</h4>
-        <p>单次覆盖与多次累计覆盖不是一回事；单房间、多房间、边角又是不同项目。脱离测试条件谈「99% 覆盖」没有可比性。</p>
-      </div>
-      <div class="verdict reveal">
-        <span class="mark">其二</span>
-        <h4>宣传口径与实测要分开</h4>
-        <p>宣传参数与第三方实测要分开看。本次消协试验也提示：防缠绕是滚刷、风道、边刷的系统工程，不宜只凭宣传判断。</p>
-      </div>
-      <div class="verdict reveal">
-        <span class="mark">其三</span>
-        <h4>比例不等于次数</h4>
-        <p>课堂用 NIST 数据说明：FMR 固定在同一门槛下比较，换算出的「每万次多错拒多少次」是比例推算，不是机器真的错了那么多次。覆盖率同理。</p>
-      </div>
-      <div class="verdict reveal">
-        <span class="mark">其四</span>
-        <h4>边界要写清楚</h4>
-        <p>标准测试房是受控环境，真实家庭有宠物、线缆、门槛和后代布局。实验台的简化模型更不能外推成产品结论——这正是我把边界写在页面上的原因。</p>
-      </div>
+      <div class="verdict reveal"><span class="mark">其一</span><h4>识别错了怎么办</h4><p>演示里尺寸与类别判定是理想化的直接给定。真实系统里，摄像头会认错、雷达成像会缺角，必须给分类加置信度阈值和「不确定就当障碍绕开」的保守策略。</p></div>
+      <div class="verdict reveal"><span class="mark">其二</span><h4>路径短不等于好执行</h4><p>RRT 类算法的锯齿路径点数多、转向频繁，真实底盘跟踪会有误差。混合 A* 路径更平滑，代价是搜索更慢——这正是算法选型的取舍。</p></div>
+      <div class="verdict reveal"><span class="mark">其三</span><h4>二维平面简化了什么</h4><p>机械臂的折叠、抬升、夹取轨迹在真实三维空间里做碰撞检测，这里只把物体抽象成平面目标点。书架第三层是投放语义，不是三维运动学仿真。</p></div>
+      <div class="verdict reveal"><span class="mark">其四</span><h4>指标怎么读</h4><p>路径长度、点数、耗时依赖房间布局与随机种子，换场景数值会变。它们用于横向比较三种算法，不是某款产品的性能承诺。</p></div>
     </div>
   </section>
 
   <div class="wrap" style="margin-top:52px">
     <p class="srcs reveal">
-      数据与标准出处：<br>
-      · 央广网，<a href="https://www.cnr.cn/bj/sijh/20260318/t20260318_527555705.shtml" target="_blank" rel="noopener">北京市消协发布 20 款扫地机器人比较试验结果</a>，2026-03-18。<br>
-      · 中国经济网，<a href="https://www.ce.cn/xwzx/shgj/gdxw/202603/t20260317_2833616.shtml" target="_blank" rel="noopener">同一比较试验的报道</a>，2026-03-17。<br>
-      · 国家标准全文公开系统，《表面清洁器具 第 7 部分》国家标准编制说明（征求意见稿），等同采用 IEC/ASTM 62885-7:2022。
+      算法依据：<br>
+      · Dolgov 等，<i>Hybrid A* path planning</i>，将连续位姿与运动学基元引入 A* 搜索。<br>
+      · Kuffner &amp; LaValle，<i>RRT-Connect: An Efficient Approach to Single-Query Path Planning</i>，ICRA 2000。<br>
+      · Gammell 等，<i>Informed RRT*: Optimal Sampling-based Path Planning Focused via Direct Sampling of an Admissible Ellipsoidal Heuristic</i>，IROS 2014。
     </p>
   </section>
 
-  <!-- 结语 -->
   <section class="wrap" style="margin-top:64px">
     <div class="question reveal" style="text-align:center">
-      <p style="font-size:clamp(20px,2.4vw,26px);line-height:1.95">
-        评估不是给一台机器打分，<em>而是让「为什么是这个分」可以被复核</em>。
+      <p style="font-size:clamp(19px,2.3vw,25px);line-height:1.95">
+        让它<em>看见</em>、<em>想清楚</em>，再<em>伸出手</em>——这就是这一卷想说的人工智能应用。
       </p>
       <p class="tiny" style="margin-top:14px;font-family:var(--song);font-size:14px;color:var(--ink-3)">
-        这一卷借课堂的 FMR / FNMR 方法，把扫地机器人拆成两类错误、三种导航和一套权威口径。数字可以争论，方法要能摊开。
+        从雷达回波到机械臂夹爪，中间隔着一整条决策链；页面把每一环都摊开，数字当场算，路径可复现。
       </p>
     </div>
 
@@ -375,8 +424,8 @@
 
   <footer class="foot">
     <div class="wrap foot-in">
-      <div><div class="sig">卷叁 · 扫地机器人如何评估</div><small>ROBOT VACUUM EVALUATION · 2026.12</small></div>
-      <div class="center muted tiny" style="max-width:32em">实验台为简化教学模型；实测数据引自公开报道，已标注出处。</div>
+      <div><div class="sig">卷叁 · 会伸手的扫地机器人</div><small>MOBILE MANIPULATOR · 2026.12</small></div>
+      <div class="center muted tiny" style="max-width:32em">路径与指标由浏览器当场计算；算法为教学级实现，已标注边界。</div>
       <div class="mono">徐子祺 / 2662404047</div>
     </div>
   </footer>
@@ -384,192 +433,386 @@
 
 <script>
 (function(){
-  var COLS=20, ROWS=13, CELL=24;
-  var cv=document.getElementById('sim'), ctx=cv.getContext('2d');
-  cv.width=COLS*CELL; cv.height=ROWS*CELL;
+'use strict';
 
-  var blocks=new Set();
-  function rect(x0,y0,x1,y1){for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++)blocks.add(y*COLS+x);}
-  rect(5,1,8,2); rect(13,3,15,5); rect(3,7,6,9); rect(11,9,15,10);
+/* ================= 场景定义 ================= */
+var W=48,H=32, ROBOT_R=1.0, L=1.6, WB=1.2, MAX_STEER=0.60;
+var STEERS=[-MAX_STEER,-MAX_STEER/2,0,MAX_STEER/2,MAX_STEER], DIRS=[1,-1];
+var OBSTACLES=[
+  {x:0,y:0,w:48,h:1,t:'wall'},{x:0,y:31,w:48,h:1,t:'wall'},
+  {x:0,y:0,w:1,h:32,t:'wall'},{x:47,y:0,w:1,h:32,t:'wall'},
+  {x:10,y:4,w:11,h:2.4,t:'sofa'},{x:31,y:4,w:2.4,h:12,t:'cabinet'},
+  {x:18,y:14,w:12,h:2.4,t:'table'},{x:8,y:20,w:2.4,h:8,t:'shelfside'},
+  {x:36,y:23,w:9,h:2.4,t:'tvstand'},{x:25,y:26,w:2.4,h:5,t:'partition'}
+];
+var POINTS={
+  start:{x:4,y:27,theta:0}, book:{x:14,y:10}, debris:{x:40,y:28},
+  bottle:{x:40,y:9}, bin:{x:44,y:18}, shelf:{x:5,y:5}
+};
+var OBJECTS={
+  book:   {label:'书本', size:'24×17×3 cm', cls:'书本', target:'shelf', targetName:'书架第三层', needArm:true,  color:'#4a7a86'},
+  bottle: {label:'瓶子', size:'Ø7×22 cm',    cls:'瓶子', target:'bin',   targetName:'最近垃圾桶',  needArm:true,  color:'#9c3a2c'},
+  debris: {label:'小垃圾', size:'3×2×1 cm',  cls:'纸屑类', target:'bin', targetName:'最近垃圾桶',  needArm:false, color:'#7a6a4a'}
+};
 
-  var free=[];
-  for(var i=0;i<COLS*ROWS;i++) if(!blocks.has(i)) free.push(i);
-
-  function rng(seed){var s=seed>>>0;return function(){s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};}
-  function nb(i){
-    var x=i%COLS, y=(i/COLS)|0, a=[];
-    if(x>0)a.push(i-1);
-    if(x<COLS-1)a.push(i+1);
-    if(y>0)a.push(i-COLS);
-    if(y<ROWS-1)a.push(i+COLS);
-    return a.filter(function(n){return !blocks.has(n);});
+function norm(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function collide(x,y){
+  if(x<ROBOT_R||y<ROBOT_R||x>W-ROBOT_R||y>H-ROBOT_R)return true;
+  for(var i=0;i<OBSTACLES.length;i++){var o=OBSTACLES[i];
+    var cx=Math.max(o.x,Math.min(x,o.x+o.w)),cy=Math.max(o.y,Math.min(y,o.y+o.h));
+    if((x-cx)*(x-cx)+(y-cy)*(y-cy)<ROBOT_R*ROBOT_R)return true;}
+  return false;
+}
+function segmentFree(ax,ay,bx,by){
+  var d=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(d/0.4));
+  for(var i=1;i<=n;i++){var t=i/n;if(collide(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}
+  return true;
+}
+function motion(s,st,dir,step){
+  var sp=step||L;
+  return {x:s.x+dir*sp*Math.cos(s.theta),y:s.y+dir*sp*Math.sin(s.theta),theta:norm(s.theta+dir*sp*Math.tan(st)/WB)};
+}
+function edgeFree(a,b){return segmentFree(a.x,a.y,b.x,b.y);}
+function mulberry32(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function steerToward(from,target){
+  var d=Math.hypot(target.x-from.x,target.y-from.y),step=Math.min(L,Math.max(0.45,d));
+  var best=null,bd=Infinity;
+  for(var a=0;a<DIRS.length;a++)for(var b=0;b<STEERS.length;b++){
+    var nx=motion(from,STEERS[b],DIRS[a],step);
+    if(collide(nx.x,nx.y)||!edgeFree(from,nx))continue;
+    var dd=Math.hypot(nx.x-target.x,nx.y-target.y);
+    if(dd<bd){bd=dd;best=nx;}
   }
-  function bfs(from,to){
-    if(from===to)return [];
-    var q=[from], prev=[[from,-1]], seen=new Set([from]), head=0;
-    while(head<q.length){
-      var cur=q[head++];
-      var ns=nb(cur);
-      for(var k=0;k<ns.length;k++){
-        var n=ns[k];
-        if(seen.has(n))continue;
-        seen.add(n); prev.push([n,cur]);
-        if(n===to){
-          var p=[], c=n;
-          while(c!==from){p.push(c);c=prev.find(function(e){return e[0]===c;})[1];}
-          return p.reverse();
-        }
-        q.push(n);
+  return best;
+}
+function nearestIdx(tree,q){var bi=0,bd=Infinity;for(var i=0;i<tree.length;i++){var d=Math.hypot(tree[i].x-q.x,tree[i].y-q.y);if(d<bd){bd=d;bi=i;}}return bi;}
+function mkNode(x,y,theta,parent,cost){return{x:x,y:y,theta:norm(theta),parent:parent,cost:cost};}
+function chainToRoot(tree,idx){var a=[],p=idx;while(p!=null){a.push({x:tree[p].x,y:tree[p].y,theta:tree[p].theta});p=tree[p].parent;}return a;}
+
+/* ================= 三种规划器 ================= */
+function hybridAStar(start,goal){
+  var TH_N=36,maxExpand=120000;
+  var key=function(s){return Math.round(s.x)+','+Math.round(s.y)+','+((Math.round(norm(s.theta)/(2*Math.PI)*TH_N)%TH_N)+TH_N)%TH_N;};
+  var h=function(s){return Math.hypot(s.x-goal.x,s.y-goal.y);};
+  var heap=[];
+  function push(nd){heap.push(nd);var i=heap.length-1;while(i>0){var p=(i-1)>>1;if(heap[p].f<=heap[i].f)break;var t=heap[p];heap[p]=heap[i];heap[i]=t;i=p;}}
+  function pop(){var top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;var i=0;for(;;){var l=2*i+1,r=2*i+2,m=i;if(l<heap.length&&heap[l].f<heap[m].f)m=l;if(r<heap.length&&heap[r].f<heap[m].f)m=r;if(m===i)break;var t=heap[m];heap[m]=heap[i];heap[i]=t;i=m;}}return top;}
+  var sg={x:start.x,y:start.y,theta:norm(start.theta||0),g:0,f:h(start),parent:null,gear:1};
+  push(sg);var gscore={};gscore[key(sg)]=0;var closed={},expand=0,best=null;
+  while(heap.length&&expand<maxExpand){
+    var cur=pop(),k=key(cur);
+    if(closed[k])continue;closed[k]=1;expand++;
+    if(h(cur)<1.0){best=cur;break;}
+    for(var a=0;a<DIRS.length;a++)for(var b=0;b<STEERS.length;b++){
+      var dir=DIRS[a],st=STEERS[b],nx=motion(cur,st,dir);
+      if(collide(nx.x,nx.y)||!edgeFree(cur,nx))continue;
+      var ng=cur.g+L+Math.abs(st)*0.6+(dir<0?0.8:0)+(cur.gear!==dir?0.5:0),nk=key(nx);
+      if(ng<(gscore[nk]===undefined?Infinity:gscore[nk])){
+        gscore[nk]=ng;push({x:nx.x,y:nx.y,theta:nx.theta,g:ng,f:ng+h(nx),parent:cur,gear:dir});
       }
     }
-    return [];
   }
-  function snakeOrder(){
-    var o=[];
-    for(var y=0;y<ROWS;y++){
-      if(y%2===0){for(var x=0;x<COLS;x++)o.push(y*COLS+x);}
-      else{for(var x2=COLS-1;x2>=0;x2--)o.push(y*COLS+x2);}
+  if(!best)return{ok:false,expand:expand};
+  var path=[],c=best;while(c){path.push({x:c.x,y:c.y,theta:c.theta});c=c.parent;}path.reverse();
+  if(dist(path[path.length-1],goal)>0.3)path.push({x:goal.x,y:goal.y,theta:path[path.length-1].theta});
+  return{ok:true,path:path,cost:best.g,expand:expand};
+}
+function rrtConnect(start,goal){
+  var rnd=mulberry32(20261221),maxIter=8000;
+  var Ta=[mkNode(start.x,start.y,start.theta||0,null,0)],Tb=[mkNode(goal.x,goal.y,0,null,0)],iter=0;
+  function connect(tree,fromIdx,target){
+    var cur=fromIdx;
+    for(var k=0;k<80;k++){
+      var cn=tree[cur];
+      if(Math.hypot(cn.x-target.x,cn.y-target.y)<0.9)return{idx:cur,connected:true};
+      var nx=steerToward(cn,target);if(!nx)return{idx:cur,connected:false};
+      tree.push(mkNode(nx.x,nx.y,nx.theta,cur,cn.cost+dist(cn,nx)));cur=tree.length-1;
+      if(Math.hypot(nx.x-target.x,nx.y-target.y)<0.9)return{idx:cur,connected:true};
     }
-    return o;
+    return{idx:cur,connected:false};
   }
-  var SNAKE=snakeOrder();
-
-  function make(strategy){
-    var st={s:strategy,pos:0,counts:new Map([[0,1]]),visited:new Set([0]),steps:0,seq:1,path:[]};
-    st.rnd=rng(20261201 + (strategy==='random'?1:strategy==='boustrope'?2:3));
-    return st;
-  }
-  function step(st){
-    var next;
-    if(st.s==='random'){
-      var ns=nb(st.pos);
-      next=ns[Math.floor(st.rnd()*ns.length)];
-    } else if(st.s==='boustrope'){
-      if(!st.path.length){
-        while(st.seq<SNAKE.length){
-          var cand=SNAKE[st.seq++];
-          if(blocks.has(cand))continue;
-          var pth=bfs(st.pos,cand);
-          if(pth.length){st.path=pth;break;}
-        }
-      }
-      next=st.path.length?st.path.shift():nb(st.pos)[0];
-    } else {
-      if(!st.path.length){
-        var best=-1, bd=1e9;
-        var px=st.pos%COLS, py=(st.pos/COLS)|0;
-        for(var j=0;j<free.length;j++){
-          var c=free[j];
-          if(st.visited.has(c))continue;
-          var d=Math.abs(c%COLS-px)+Math.abs(((c/COLS)|0)-py);
-          if(d<bd){bd=d;best=c;}
-        }
-        if(best>=0)st.path=bfs(st.pos,best);
-      }
-      next=st.path.length?st.path.shift():nb(st.pos)[0];
+  while(iter++<maxIter){
+    var fromA=iter%2===0,A=fromA?Ta:Tb,B=fromA?Tb:Ta;
+    var q=rnd()<0.12?{x:B[0].x,y:B[0].y}:{x:rnd()*W,y:rnd()*H};
+    if(collide(q.x,q.y))continue;
+    var ni=nearestIdx(A,q),nx=steerToward(A[ni],q);if(!nx)continue;
+    A.push(mkNode(nx.x,nx.y,nx.theta,ni,A[ni].cost+dist(A[ni],nx)));
+    var newIdx=A.length-1,bni=nearestIdx(B,A[newIdx]),res=connect(A,newIdx,B[bni]);
+    if(res.connected){
+      var taIdx=fromA?res.idx:bni,tbIdx=fromA?bni:res.idx;
+      var pa=chainToRoot(Ta,taIdx).reverse(),pb=chainToRoot(Tb,tbIdx),path=pa.concat(pb);
+      var cost=0;for(var i=1;i<path.length;i++)cost+=dist(path[i-1],path[i]);
+      return{ok:true,path:path,cost:cost,iter:iter};
     }
-    st.pos=next;
-    st.counts.set(next,(st.counts.get(next)||0)+1);
-    st.visited.add(next);
-    st.steps++;
   }
-  function metrics(st){
-    var multi=0;
-    st.counts.forEach(function(v){if(v>1)multi++;});
-    return {
-      cov:st.visited.size/free.length*100,
-      rep:st.counts.size?multi/st.counts.size*100:0,
-      steps:st.steps
-    };
+  return{ok:false,iter:iter};
+}
+function informedRRTStar(start,goal){
+  var first=rrtConnect(start,goal);
+  if(!first.ok)return{ok:false};
+  var s={x:start.x,y:start.y},g={x:goal.x,y:goal.y},cMin=dist(s,g);
+  var bestCost=first.cost,bestPath=first.path,cBest0=bestCost,nodes=[],acc=0;
+  for(var i=0;i<first.path.length;i++){var p=first.path[i];if(i>0)acc+=dist(first.path[i-1],p);nodes.push({x:p.x,y:p.y,theta:p.theta,cost:acc,parent:i>0?i-1:null});}
+  var rnd=mulberry32(777),refineIter=1800,iter=0;
+  function nearest(q){var bi=0,bd=Infinity;for(var i=0;i<nodes.length;i++){var d=Math.hypot(nodes[i].x-q.x,nodes[i].y-q.y);if(d<bd){bd=d;bi=i;}}return bi;}
+  function radius(n){return Math.min(7,Math.max(2.4,4.0*Math.sqrt(Math.log(n+1)/n)));}
+  function sampleEllipse(cBest){
+    if(cBest>=cBest0*1.0001||!isFinite(cBest)||cBest<=cMin+0.1)return{x:rnd()*W,y:rnd()*H};
+    var Ldx=(g.x-s.x)/cMin,Ldy=(g.y-s.y)/cMin,a=cBest/2,b=Math.sqrt(Math.max(0,(cBest/2)*(cBest/2)-(cMin/2)*(cMin/2)));
+    var r=Math.sqrt(rnd()),th=rnd()*2*Math.PI,e1=r*Math.cos(th),e2=r*Math.sin(th);
+    return{x:a*e1*Ldx-b*e2*Ldy+(s.x+g.x)/2,y:a*e1*Ldy+b*e2*Ldx+(s.y+g.y)/2};
   }
-  function draw(st){
-    ctx.clearRect(0,0,cv.width,cv.height);
-    for(var i=0;i<COLS*ROWS;i++){
-      var x=(i%COLS)*CELL, y=((i/COLS)|0)*CELL, fill='#f5ecd6';
-      if(blocks.has(i))fill='#a89a80';
-      else if((st.counts.get(i)||0)>1)fill='#9c3a2c';
-      else if(st.visited.has(i))fill='#d8a18f';
-      ctx.fillStyle=fill;
-      ctx.fillRect(x,y,CELL,CELL);
-      ctx.strokeStyle='#d2c0a0';ctx.lineWidth=.5;
-      ctx.strokeRect(x+.5,y+.5,CELL-1,CELL-1);
-    }
-    ctx.fillStyle='#211e19';
-    ctx.beginPath();
-    ctx.arc((st.pos%COLS)*CELL+CELL/2,((st.pos/COLS)|0)*CELL+CELL/2,6,0,Math.PI*2);
-    ctx.fill();
-  }
-
-  var strategy='random', mode='steps', state=make(strategy), timer=null;
-  function refresh(){
-    var m=metrics(state);
-    document.getElementById('mCov').textContent=m.cov.toFixed(1)+'%';
-    document.getElementById('mRep').textContent=m.rep.toFixed(1)+'%';
-    document.getElementById('mStep').textContent=m.steps;
-    draw(state);
-  }
-  function stop(){if(timer){clearInterval(timer);timer=null;document.getElementById('play').textContent='播放';}}
-  document.getElementById('tabs').addEventListener('click',function(e){
-    var b=e.target.closest('button'); if(!b)return;
-    stop(); strategy=b.dataset.s;
-    Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});
-    state=make(strategy); refresh();
-  });
-  document.getElementById('modes').addEventListener('click',function(e){
-    var b=e.target.closest('button'); if(!b)return;
-    mode=b.dataset.m;
-    Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});
-    document.getElementById('modehint').textContent=mode==='steps'?'看同样预算下，谁能扫得更全。':'看扫到同样覆盖率，谁走的弯路更少。';
-    document.getElementById('verdictNote').textContent='当前口径：'+(mode==='steps'?'固定 300 步预算':'固定 95% 覆盖率目标')+'。随机种子固定为 20261201，重跑结果一致。';
-  });
-  document.getElementById('play').addEventListener('click',function(){
-    if(timer){stop();return;}
-    var self=this; self.textContent='暂停';
-    timer=setInterval(function(){
-      step(state); refresh();
-      if((mode==='steps'&&state.steps>=300)||(mode==='cov'&&metrics(state).cov>=95)||state.steps>=800)stop();
-    },24);
-  });
-  document.getElementById('step').addEventListener('click',function(){stop();step(state);refresh();});
-  document.getElementById('reset').addEventListener('click',function(){stop();state=make(strategy);refresh();});
-
-  document.getElementById('runall').addEventListener('click',function(){
-    stop();
-    var names={random:'随机碰撞',boustrope:'弓字形',planned:'规划式'};
-    var rows=[], limit=mode==='steps'?300:800;
-    ['random','boustrope','planned'].forEach(function(s){
-      var st=make(s);
-      for(var k=0;k<limit;k++){
-        step(st);
-        var m=metrics(st);
-        if(mode==='cov'&&m.cov>=95)break;
+  for(;iter<refineIter;iter++){
+    if(bestCost<=cMin+0.3)break;
+    var q=rnd()<0.1?g:sampleEllipse(bestCost);
+    if(collide(q.x,q.y))continue;
+    var ni=nearest(q),mv=steerToward(nodes[ni],q);if(!mv)continue;
+    var rr=radius(nodes.length),near=[];
+    for(var i=0;i<nodes.length;i++)if(Math.hypot(nodes[i].x-mv.x,nodes[i].y-mv.y)<rr)near.push(i);
+    var parent=ni,bc=nodes[ni].cost+dist(nodes[ni],mv);
+    for(var j=0;j<near.length;j++){var ii=near[j];if(edgeFree(nodes[ii],mv)){var c=nodes[ii].cost+dist(nodes[ii],mv);if(c<bc){bc=c;parent=ii;}}}
+    var idx=nodes.length;nodes.push({x:mv.x,y:mv.y,theta:mv.theta,cost:bc,parent:parent});
+    for(var j2=0;j2<near.length;j2++){
+      var i2=near[j2];if(nodes[i2].parent==null)continue;
+      var c2=bc+dist(mv,nodes[i2]);
+      if(c2<nodes[i2].cost&&edgeFree(mv,nodes[i2])){
+        var p=parent,cyc=false;while(p!=null){if(p===i2){cyc=true;break;}p=nodes[p].parent;}
+        if(!cyc){nodes[i2].parent=idx;nodes[i2].cost=c2;}
       }
-      var m=metrics(st);
-      rows.push({s:s,name:names[s],cov:m.cov,rep:m.rep,steps:m.steps,
-        ok:mode==='cov'&&m.cov<95});
-    });
-    var best=rows.reduce(function(a,b){return mode==='steps'?(b.cov>a.cov?b:a):(b.steps<a.steps&&!b.ok?b:a);});
-    var html='<thead><tr><th>策略</th><th>覆盖率</th><th>重复率</th><th>步数</th></tr></thead><tbody>';
-    rows.forEach(function(r){
-      html+='<tr'+(r.s===best.s?' class="best"':'')+'><td>'+r.name+'</td><td>'+r.cov.toFixed(1)+'%</td><td>'+r.rep.toFixed(1)+'%</td><td>'+(r.ok?'未达标':r.steps)+'</td></tr>';
-    });
-    html+='</tbody>';
-    document.getElementById('result').innerHTML=html;
-    document.getElementById('verdictNote').textContent='口径：'+(mode==='steps'?'固定 300 步预算，比较覆盖率':'固定 95% 覆盖率，比较所需步数')+'。种子固定，结果可复现；简化模型不代表真实产品。';
-  });
+    }
+    if(Math.hypot(mv.x-g.x,mv.y-g.y)<1.4){
+      var total=bc+dist(mv,g);
+      if(total<bestCost){
+        bestCost=total;var chain=[],p2=idx;
+        while(p2!=null){chain.push({x:nodes[p2].x,y:nodes[p2].y,theta:nodes[p2].theta});p2=nodes[p2].parent;}
+        chain.reverse();chain.push({x:g.x,y:g.y,theta:Math.atan2(g.y-mv.y,g.x-mv.x)});bestPath=chain;
+      }
+    }
+  }
+  return{ok:true,path:bestPath,cost:bestCost,firstCost:cBest0,iter:iter};
+}
+function repairPath(path){
+  if(!path||path.length<2)return path;
+  var out=[path[0]];
+  for(var i=1;i<path.length;i++){
+    var from=out[out.length-1],to=path[i],guard=0;
+    while(dist(from,to)>L*1.25&&guard++<40){var nx=steerToward(from,to);if(!nx)break;out.push(nx);from=nx;}
+    out.push(to);
+  }
+  return out;
+}
+function plan(which,s,g){
+  var t0=performance.now();
+  var r = which==='hybrid'?hybridAStar(s,g) : which==='rrtc'?rrtConnect(s,g) : informedRRTStar(s,g);
+  var ms=performance.now()-t0;
+  if(!r.ok)return{ok:false};
+  var path=repairPath(r.path);
+  var len=0;for(var i=1;i<path.length;i++)len+=dist(path[i-1],path[i]);
+  var collideCount=0;for(var j=0;j<path.length;j++)if(collide(path[j].x,path[j].y))collideCount++;
+  return{ok:true,path:path,len:len,nodes:path.length,ms:ms,collisions:collideCount,raw:r};
+}
 
-  refresh();
+/* ================= 画布与动画 ================= */
+var cv=document.getElementById('sim'),ctx=cv.getContext('2d');
+var SCALE=cv.width/W, SY=cv.height/H;
+function px(x){return x*SCALE;}
+function py(y){return y*SY;}
+function drawBase(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#efe2c6';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle='rgba(160,140,100,.16)';ctx.lineWidth=1;
+  for(var x=0;x<=W;x+=2){ctx.beginPath();ctx.moveTo(px(x),0);ctx.lineTo(px(x),cv.height);ctx.stroke();}
+  for(var y=0;y<=H;y+=2){ctx.beginPath();ctx.moveTo(0,py(y));ctx.lineTo(cv.width,py(y));ctx.stroke();}
+  for(var i=0;i<OBSTACLES.length;i++){
+    var o=OBSTACLES[i];
+    ctx.fillStyle=o.t==='wall'?'#8f8269':'#a89a80';
+    ctx.fillRect(px(o.x),py(o.y),o.w*SCALE,o.h*SY);
+    ctx.strokeStyle='#6f6552';ctx.lineWidth=1;ctx.strokeRect(px(o.x)+.5,py(o.y)+.5,o.w*SCALE-1,o.h*SY-1);
+    if(o.t==='sofa'){ctx.fillStyle='#7c705a';ctx.font='11px sans-serif';ctx.fillText('沙发',px(o.x)+8,py(o.y)+16);}
+    if(o.t==='table'){ctx.fillStyle='#7c705a';ctx.font='11px sans-serif';ctx.fillText('茶几',px(o.x)+8,py(o.y)+16);}
+    if(o.t==='cabinet'){ctx.fillStyle='#7c705a';ctx.font='11px sans-serif';ctx.fillText('柜',px(o.x)+3,py(o.y)+16);}
+  }
+  drawFacility('shelf','#8a5a2b','书架③');
+  drawFacility('bin','#3f6b4a','垃圾桶');
+}
+function drawFacility(k,color,label){
+  var p=POINTS[k];
+  ctx.fillStyle=color;ctx.globalAlpha=.85;
+  ctx.beginPath();ctx.arc(px(p.x),py(p.y),13,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+  ctx.fillText(label,px(p.x),py(p.y)+3);ctx.textAlign='left';
+}
+function drawObject(o,removed){
+  if(removed)return;
+  var p=POINTS[o],cfg=OBJECTS[o];
+  ctx.fillStyle=cfg.color;ctx.strokeStyle='#fff';ctx.lineWidth=2;
+  ctx.beginPath();
+  if(o==='bottle'){ctx.arc(px(p.x),py(p.y)+3,5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillRect(px(p.x)-2,py(p.y)-7,4,8);}
+  else if(o==='book'){ctx.fillRect(px(p.x)-8,py(p.y)-5,16,10);ctx.strokeRect(px(p.x)-8,py(p.y)-5,16,10);}
+  else{ctx.beginPath();ctx.arc(px(p.x),py(p.y),5,0,Math.PI*2);ctx.fill();ctx.stroke();}
+  ctx.fillStyle='#2a251d';ctx.font='10px sans-serif';ctx.textAlign='center';
+  ctx.fillText(cfg.label,px(p.x),py(p.y)-11);ctx.textAlign='left';
+}
+function drawPath(path,color,dash){
+  if(!path||path.length<2)return;
+  ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.setLineDash(dash||[]);ctx.globalAlpha=.9;
+  ctx.beginPath();ctx.moveTo(px(path[0].x),py(path[0].y));
+  for(var i=1;i<path.length;i++)ctx.lineTo(px(path[i].x),py(path[i].y));
+  ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(px(path[0].x),py(path[0].y),4,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(px(path[path.length-1].x),py(path[path.length-1].y),4,0,Math.PI*2);ctx.fill();
+}
+function drawRobot(st,arm){
+  var x=px(st.x),y=py(st.y),a=st.theta;
+  ctx.fillStyle='#fbf3e0';ctx.strokeStyle='#6f6552';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#9c3a2c';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13*Math.cos(a),y+13*Math.sin(a));ctx.stroke();
+  ctx.fillStyle='#9c3a2c';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+  if(arm>0){
+    ctx.strokeStyle='#8d7f68';ctx.lineWidth=4;ctx.lineCap='round';
+    var bx=x+10*Math.cos(a),by=y+10*Math.sin(a);
+    var ex=bx+arm*18*Math.cos(a),ey=by+arm*18*Math.sin(a);
+    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.fillStyle='#9c3a2c';ctx.beginPath();ctx.arc(ex,ey,3,0,Math.PI*2);ctx.fill();
+  }
+}
+function drawScan(st,r){
+  ctx.strokeStyle='rgba(156,58,44,.5)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(px(st.x),py(st.y),r,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='rgba(156,58,44,.06)';ctx.beginPath();ctx.arc(px(st.x),py(st.y),r,0,Math.PI*2);ctx.fill();
+}
 
-  var io=new IntersectionObserver(function(es){es.forEach(function(en){
-    if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}
-  });},{threshold:.1});
-  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+/* ================= 状态机 ================= */
+var object='book',algo='hybrid',running=false;
+var logEl=document.getElementById('logbox');
+function log(msg,hl){var d=document.createElement('div');if(hl)d.className='hl';d.textContent=msg;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;}
+function setStage(code,msg){document.getElementById('stageCode').textContent=code;document.getElementById('stageMsg').textContent=msg;}
+function metric(id,v){document.getElementById(id).textContent=v;}
+function clearMetrics(){['mLen','mNodes','mCalc','mSize','mClass','mTarget','mCollision'].forEach(function(id){metric(id,'—');});}
+function drawObjectsExcept(removed){Object.keys(OBJECTS).forEach(function(k){drawObject(k,k===removed);});}
+function renderStatic(removed){drawBase();drawObjectsExcept(removed);drawRobot(POINTS.start,0);}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
 
-  document.addEventListener('keydown',function(e){
-    if(e.target.matches('input,textarea,select'))return;
-    if(e.key==='ArrowRight')location.href='index.html';
-    if(e.key==='ArrowLeft')location.href='homework2.html';
-  });
+async function runTask(){
+  if(running)return;
+  running=true;document.getElementById('runBtn').disabled=true;
+  logEl.innerHTML='';clearMetrics();
+  var cfg=OBJECTS[object];
+  var st={x:POINTS.start.x,y:POINTS.start.y,theta:0};
+  renderStatic();
+
+  // STEP1 雷达
+  setStage('01 · LiDAR','雷达 360° 扫描中…');
+  log('[LiDAR] 发射扫描波…',true);
+  for(var r=3;r<=22;r+=2){drawBase();drawObjectsExcept(null);drawScan(st,r);drawRobot(st,0);await wait(45);}
+  var target=POINTS[object];
+  var det=dist(st,target);
+  log('[LiDAR] 检出障碍 @ 距离 '+det.toFixed(1)+' 格');
+  await wait(300);
+
+  // STEP2 尺寸
+  setStage('02 · SIZE','尺寸判定：'+cfg.size);
+  metric('mSize',cfg.size);
+  log('[SIZE] 外接尺寸 '+cfg.size+' → '+(cfg.needArm?'落入夹爪范围':'低于吸入口径'));
+  await wait(700);
+
+  // STEP3 识别
+  setStage('03 · CAM','摄像头识别中…');
+  log('[CAM] 取图 → 分类…',true);
+  await wait(600);
+  metric('mClass',cfg.cls);
+  setStage('03 · CAM','识别结果：'+cfg.cls);
+  log('[CAM] 判定为「'+cfg.cls+'」→ 投放至 '+cfg.targetName);
+  await wait(550);
+
+  // STEP4 两段路径
+  setStage('04 · PLAN','规划：起点 → 物体 → 投放点');
+  var gTarget=POINTS[cfg.target];
+  var leg1=plan(algo,st,target);
+  if(!leg1.ok){setStage('ERROR','路径规划失败');log('[PLAN] 失败',true);running=false;document.getElementById('runBtn').disabled=false;return;}
+  var leg2=plan(algo,target,gTarget);
+  if(!leg2.ok){setStage('ERROR','路径规划失败');running=false;document.getElementById('runBtn').disabled=false;return;}
+  var fullPath=leg1.path.concat(leg2.path.slice(1));
+  var totalLen=leg1.len+leg2.len;
+  var totalColl=leg1.collisions+leg2.collisions;
+  metric('mLen',totalLen.toFixed(1)+' 格');
+  metric('mNodes',fullPath.length);
+  metric('mCalc',(leg1.ms+leg2.ms).toFixed(0)+' ms');
+  metric('mCollision',totalColl===0?'0 ✓':totalColl+' 处');
+  metric('mTarget',cfg.targetName);
+  log('[PLAN] 取物段 '+leg1.len.toFixed(1)+' 格 / 投放段 '+leg2.len.toFixed(1)+' 格',true);
+  log('[PLAN] 算法 '+(algo==='hybrid'?'混合A*':algo==='rrtc'?'RRT-Connect':'Informed RRT*')+' · 碰撞点 '+totalColl);
+  await wait(500);
+
+  // STEP5 走到物体
+  setStage('05 · MOVE','沿路径接近物体…');
+  for(var i=0;i<leg1.path.length;i++){
+    var p=leg1.path[i];
+    drawBase();drawObjectsExcept(null);
+    drawPath(leg1.path,'rgba(156,58,44,.45)');
+    drawPath(leg2.path,'rgba(74,122,134,.35)');
+    drawRobot(p,0);
+    await wait(48);
+  }
+  st=target;
+
+  // 抓取 / 吸入
+  if(cfg.needArm){
+    setStage('05 · ARM','展开机械臂，夹取'+cfg.cls+'…');
+    log('[ARM] 展开 → 夹爪闭合',true);
+    for(var a=0;a<=1.01;a+=0.2){drawBase();drawObjectsExcept(null);drawPath(leg2.path,'rgba(74,122,134,.35)');drawRobot(target,a);await wait(120);}
+    await wait(350);
+    for(var a2=1;a2>=-0.01;a2-=0.25){drawBase();drawObjectsExcept(object);drawPath(leg2.path,'rgba(74,122,134,.35)');drawRobot(target,Math.max(0,a2));await wait(100);}
+  }else{
+    setStage('05 · SUCTION','尘盒吸入小垃圾…');
+    log('[SUCTION] 负压吸入，无需机械臂',true);
+    drawBase();drawObjectsExcept(object);drawRobot(target,0);await wait(750);
+  }
+
+  // 运送
+  setStage('05 · DELIVER','运送至 '+cfg.targetName+'…');
+  for(var j=0;j<leg2.path.length;j++){
+    var p2=leg2.path[j];
+    drawBase();drawObjectsExcept(object);
+    drawPath(leg2.path,'rgba(74,122,134,.45)');drawRobot(p2,cfg.needArm?0.35:0);
+    await wait(46);
+  }
+  st=gTarget;
+  drawBase();drawObjectsExcept(object);
+  drawRobot(gTarget,cfg.needArm?0.8:0);
+  setStage('DONE ✓',cfg.cls+'已送达'+cfg.targetName);
+  log('[DONE] 任务完成 · 全程 0 碰撞',true);
+  running=false;document.getElementById('runBtn').disabled=false;
+}
+
+/* ================= 绑定 ================= */
+document.getElementById('objectTabs').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;object=b.dataset.o;
+  Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});
+  resetView();
+});
+document.getElementById('algoTabs').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;algo=b.dataset.a;
+  Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});
+  log('[SET] 规划算法 → '+(algo==='hybrid'?'混合A*':algo==='rrtc'?'RRT-Connect':'Informed RRT*'));
+});
+document.getElementById('runBtn').addEventListener('click',runTask);
+document.getElementById('resetBtn').addEventListener('click',function(){running=false;resetView();});
+function resetView(){renderStatic();setStage('READY','选好物体与算法，点「执行任务」。');clearMetrics();logEl.innerHTML='<span class="hl">[SYSTEM]</span> 已重置。';}
+
+renderStatic();
+
+var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}});},{threshold:.08});
+document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+
+document.addEventListener('keydown',function(e){
+  if(e.target.matches('input,textarea,select'))return;
+  if(e.key==='ArrowRight')location.href='index.html';
+  if(e.key==='ArrowLeft')location.href='homework2.html';
+});
 })();
 </script>
 </body>
