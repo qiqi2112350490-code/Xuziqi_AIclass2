@@ -64,8 +64,11 @@
 .lab-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.72fr);gap:22px;align-items:start}
 .stage3d{border:1px solid var(--line);background:#efe2c6;position:relative;overflow:hidden;aspect-ratio:3/2}
 .stage3d canvas{display:block;width:100%;height:100%}
+.stage3d #hud3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .stage3d .hint{position:absolute;left:12px;bottom:10px;font-family:var(--hei);font-size:10.5px;color:#5c4f3a;background:#f7ecd4cc;padding:5px 9px;border:1px solid var(--line);pointer-events:none;line-height:1.6}
 .stage3d .viewtag{position:absolute;right:12px;top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#6f6552;background:#f7ecd4cc;padding:4px 8px;border:1px solid var(--line);pointer-events:none}
+.mini.armed{background:#9c3a2c;color:#fdf2df;border-color:#9c3a2c}
+.mini.armed:hover{background:#7d2c21;border-color:#7d2c21}
 .legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:9px;font-family:var(--hei);font-size:10.5px;color:var(--ink-3)}
 .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
 
@@ -254,8 +257,8 @@
     <div class="chapter">
       <span class="seal-no">叁</span>
       <div>
-        <h2>3D 实验台：拖动物体，实时重算</h2>
-        <p class="sub">可旋转、缩放、拖动书本/瓶子/投放点；换算法、改臂长，轨迹与指标当场重算。</p>
+        <h2>3D 实验台：钻进它的眼睛，当场给它设障</h2>
+        <p class="sub">切换机器人第一人称看雷达与识别框；任务途中点击地面投放障碍，看它实时绕行。拖动物体、换算法、改臂长，轨迹当场重算。</p>
       </div>
     </div>
 
@@ -273,12 +276,24 @@
         <button class="mini" id="resetBtn">重置</button>
       </div>
 
+      <div class="lab-bar" style="margin-bottom:14px">
+        <span class="barlabel">观察视角</span>
+        <div class="tabs" id="viewTabs">
+          <button data-v="orbit" class="on">上帝视角</button>
+          <button data-v="robot">机器人视角</button>
+        </div>
+        <span class="spacer"></span>
+        <button class="mini" id="obstacleBtn" title="开启后点击地面投放障碍">✚ 投放障碍</button>
+        <button class="mini" id="clearObsBtn">清除障碍</button>
+      </div>
+
       <div class="lab-grid">
         <div>
           <div class="stage3d" id="stage3d">
             <canvas id="scene3d"></canvas>
-            <div class="viewtag" id="viewtag">透视视角 · 可旋转</div>
-            <div class="hint">左键拖拽空白处旋转 · 滚轮缩放 · 拖拽彩色物体移动位置</div>
+            <canvas id="hud3d"></canvas>
+            <div class="viewtag" id="viewtag">上帝视角 · 可旋转</div>
+            <div class="hint" id="viewHint">左键拖拽空白处旋转 · 滚轮缩放 · 拖拽彩色物体移动位置</div>
           </div>
           <div class="legend">
             <span><i style="background:#4a7a86"></i>书本</span>
@@ -287,7 +302,8 @@
             <span><i style="background:#3f6b4a"></i>垃圾桶</span>
             <span><i style="background:#8a5a2b"></i>书架</span>
             <span><i style="background:#9c3a2c"></i>联合最优路径</span>
-            <span><i style="background:#b9a582"></i>贪心路径</span>
+            <span><i style="background:#2b6cb0"></i>绕障重规划</span>
+            <span><i style="background:#8c3b2e"></i>动态障碍</span>
           </div>
           <p class="lab-note">
             这是 48×32 逻辑房间的 3D 再现。机器人用自行车模型，<span style="color:var(--cinnabar)">不能横移</span>；机械臂用逆运动学跟随，关节有角速度上限。拖动物体后自动重新求联合最优。
@@ -310,6 +326,8 @@
           <div class="metricrow"><span>路径碰撞点</span><b id="mCollision">—</b></div>
           <div class="metricrow"><span>四段计算耗时</span><b id="mCalc">—</b></div>
           <div class="metricrow"><span>规划算法</span><b id="mAlgo">混合 A*</b></div>
+          <div class="metricrow win"><span>动态重规划次数</span><b id="mReplan">0</b></div>
+          <div class="metricrow"><span>是否成功救回</span><b id="mRescue">—</b></div>
 
           <h4 style="margin-top:16px">机械臂参数</h4>
           <div class="slider"><label>上臂 L1 <b id="vL1">2.2</b></label><input type="range" id="sL1" min="1.2" max="3.2" step="0.1" value="2.2"></div>
@@ -744,11 +762,16 @@ function armTotalTime(sol){
 /* ================= 3D 场景 ================= */
 var host=document.getElementById('stage3d');
 var canvas=document.getElementById('scene3d');
+var hud=document.getElementById('hud3d');
+var hctx=hud.getContext('2d');
 var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
+
+/* 视角模式 orbit=上帝 / robot=机器人第一人称 */
+var viewMode='orbit';
 
 var scene=new THREE.Scene();
 scene.background=new THREE.Color(0xe9dcc0);
@@ -757,6 +780,19 @@ scene.fog=new THREE.Fog(0xe9dcc0,90,180);
 var camera=new THREE.PerspectiveCamera(42,1,0.1,400);
 var CAM={theta:0.72,phi:0.92,dist:74,target:new THREE.Vector3(W/2,0,H/2)};
 function updateCamera(){
+  if(viewMode==='robot'){
+    /* 第一人称：从机器人肩部沿朝向看出去，俯角看清地面路径 */
+    var p=robot.position, th=-robot.rotation.y;
+    var eyeH=4.6;
+    camera.position.set(p.x+Math.cos(th)*0.5, eyeH, p.y+Math.sin(th)*0.5);
+    var ahead=10;
+    camera.lookAt(
+      p.x+Math.cos(th)*ahead,
+      0.2,
+      p.y+Math.sin(th)*ahead
+    );
+    return;
+  }
   var sp=Math.sin(CAM.phi),cp=Math.cos(CAM.phi);
   camera.position.set(
     CAM.target.x+CAM.dist*sp*Math.cos(CAM.theta),
@@ -815,6 +851,46 @@ OBSTACLES.forEach(function(o){
   var h=OB_H[o.t]||2, m=OB_MAT[o.t]||MAT.partition;
   addBox(o.x+o.w/2,h/2,o.y+o.h/2,o.w,h,o.h,m,true);
 });
+
+/* ===== 动态障碍：用户在地面点击投放 ===== */
+var dynMat=mat(0x8c3b2e,{roughness:0.9});
+function addDynamicObstacle(x,y){
+  var s=3.0; /* 障碍占地 3×3 格 */
+  var o={x:x-s/2,y:y-s/2,w:s,h:s,t:'dynamic'};
+  OBSTACLES.push(o);
+  var m=addBox(x,1.1,y,s,2.2,s,dynMat,true);
+  dynamicObs.push({data:o,mesh:m});
+  /* 重算静态解，让预览路径也绕开 */
+  recomputeNow();
+  /* 若动画进行中，检测剩余路径是否被挡 */
+  if(anim.running&&anim.path){
+    var blocked=false;
+    for(var i=anim.idx;i<anim.path.length;i++){
+      var p=anim.path[i];
+      var cx=Math.max(o.x,Math.min(p.x,o.x+o.w)),cy=Math.max(o.y,Math.min(p.y,o.y+o.h));
+      if((p.x-cx)*(p.x-cx)+(p.y-cy)*(p.y-cy)<ROBOT_R*ROBOT_R){blocked=true;break;}
+    }
+    if(blocked){
+      log('[SENSE] 雷达检测到新增障碍挡住当前路径',true);
+      anim.timer=setTimeout(replanAround,120);
+    }else{
+      log('[SENSE] 新增障碍不在当前路径上，继续行进');
+    }
+  }
+}
+function clearDynamicObstacles(){
+  dynamicObs.forEach(function(d){
+    var idx=OBSTACLES.indexOf(d.data);
+    if(idx>=0)OBSTACLES.splice(idx,1);
+    scene.remove(d.mesh);
+    if(d.mesh.geometry)d.mesh.geometry.dispose();
+  });
+  dynamicObs=[];
+  anim.replans=0;anim.rescued=null;
+  metric('mReplan','0');metric('mRescue','—');
+  recomputeNow();
+  log('[CLEAR] 已清除全部动态障碍');
+}
 
 /* 书架（第三层高亮）—— 位置 POINTS.shelf */
 var shelfGroup=new THREE.Group();shelfGroup.position.set(POINTS.shelf.x,0,POINTS.shelf.y);scene.add(shelfGroup);
@@ -946,9 +1022,15 @@ function drawAllPaths(sol){
   });
 }
 
-/* ================= 交互：轨道控制 + 拖拽 ================= */
+/* ================= 交互：轨道控制 + 拖拽 + 设障 ================= */
 var drag=null,rotating=false,lastX=0,lastY=0,draggingObj=null;
+var obstacleMode=false;
 var raycaster=new THREE.Raycaster(),ndc=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function groundPoint(e){
+  pointerNDC(e);raycaster.setFromCamera(ndc,camera);
+  var hit=new THREE.Vector3();
+  return raycaster.ray.intersectPlane(groundPlane,hit)?hit:null;
+}
 function pointerNDC(e){
   var r=canvas.getBoundingClientRect();
   ndc.x=((e.clientX-r.left)/r.width)*2-1;
@@ -963,6 +1045,20 @@ function pickDraggable(e){
   return o?o.userData.key:null;
 }
 canvas.addEventListener('pointerdown',function(e){
+  if(obstacleMode){
+    var g=groundPoint(e);
+    if(g){
+      var x=Math.max(ROBOT_R+2,Math.min(W-ROBOT_R-2,g.x));
+      var y=Math.max(ROBOT_R+2,Math.min(H-ROBOT_R-2,g.z));
+      if(!collide(x,y)){
+        addDynamicObstacle(x,y);
+        log('[SET] 投放障碍 @ ('+x.toFixed(1)+', '+y.toFixed(1)+')');
+      }else{
+        log('[SET] 此处已有障碍，换个位置');
+      }
+    }
+    return;
+  }
   var key=pickDraggable(e);
   if(key){
     draggingObj=key;
@@ -1017,7 +1113,9 @@ function scheduleRecompute(){
 /* ================= UI 与状态 ================= */
 var algo='hybrid';
 var solution=null;
-var anim={running:false,paused:false,leg:0,step:0,t:0,phase:'idle',timer:null};
+var anim={running:false,paused:false,leg:0,step:0,t:0,phase:'idle',timer:null,path:null,idx:0,replans:0,rescued:null};
+/* 用户投放的动态障碍：{data:OBSTACLES条目, mesh:THREE对象} */
+var dynamicObs=[];
 var logEl=document.getElementById('logbox');
 function log(msg,hl){var d=document.createElement('div');if(hl)d.className='hl';d.textContent=msg;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;}
 function setStage(code,msg){document.getElementById('stageCode').textContent=code;document.getElementById('stageMsg').textContent=msg;}
@@ -1057,15 +1155,43 @@ function animateLeg(){
   if(anim.leg>=solution.legs.length){finishRun();return;}
   var leg=solution.legs[anim.leg];
   setStage('MOVE '+(anim.leg+1)+'/4',leg.act+'：沿路径接近…');
-  var path=leg.path,idx=0;
+  anim.path=leg.path;anim.idx=0;
   function tick(){
     if(anim.paused)return;
-    if(idx>=path.length){armAction(leg);return;}
-    robotAt(path[idx]);
-    idx++;
+    if(anim.idx>=anim.path.length){armAction(leg);return;}
+    robotAt(anim.path[anim.idx]);
+    anim.idx++;
     anim.timer=setTimeout(tick,34);
   }
   tick();
+}
+
+/* 从当前位姿到当前段终点重新规划，绕开新投放的障碍 */
+function replanAround(){
+  if(!anim.running||!anim.path||!solution||!solution.ok)return false;
+  var leg=solution.legs[anim.leg];
+  if(!leg)return false;
+  /* 当前位姿：机器人 y 轴旋转 = -theta */
+  var here={x:robot.position.x,y:robot.position.z,theta:-robot.rotation.y};
+  /* 终点用当前段原停靠点 */
+  var goal=leg.to;
+  var t0=performance.now();
+  var r=planHybrid(algo,here,goal);
+  if(r.ok&&r.path&&r.path.length>0){
+    anim.path=r.path;anim.idx=0;
+    anim.replans++;
+    metric('mReplan',anim.replans);
+    anim.rescued=true;metric('mRescue','成功 ✓');
+    setStage('REPLAN','障碍挡路 · 已绕行重规划（第 '+anim.replans+' 次）');
+    log('[REPLAN] 检测到新障碍 → 从当前位姿重规划，'+r.path.length+' 点 / '+(performance.now()-t0).toFixed(0)+'ms',true);
+    drawAllPaths(solution);
+    drawPath3D(r.path,0x2b6cb0,1,0.5); /* 蓝色高亮重规划段 */
+    return true;
+  }
+  anim.rescued=false;metric('mRescue','失败 —');
+  setStage('BLOCKED','重规划失败：当前障碍下无可行路径');
+  log('[REPLAN] 失败：无可行路径，请清除部分障碍',true);
+  return false;
 }
 function armAction(leg){
   var dx=leg.to.x-leg.from.x,dy=leg.to.y-leg.from.y;
@@ -1095,8 +1221,9 @@ function armAction(leg){
   k=0;anim.timer=setTimeout(unfold,40);
 }
 function finishRun(){
-  setStage('DONE ✓','连续任务完成：书本上架 + 瓶子入桶，全程 0 碰撞');
-  log('[DONE] 四段路径完成 · 0 碰撞',true);
+  var extra=anim.replans>0?(' · 途中绕障 '+anim.replans+' 次'):'';
+  setStage('DONE ✓','连续任务完成：书本上架 + 瓶子入桶，全程 0 碰撞'+extra);
+  log('[DONE] 四段路径完成 · 0 碰撞'+extra,true);
   anim.running=false;
   document.getElementById('runBtn').disabled=false;
   document.getElementById('runBtn').textContent='▶ 执行连续任务';
@@ -1116,10 +1243,46 @@ document.getElementById('algoTabs').addEventListener('click',function(e){
   log('[SET] 算法 → '+b.textContent);
   recomputeNow();
 });
+
+/* 视角切换 */
+document.getElementById('viewTabs').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  viewMode=b.dataset.v;
+  Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});
+  /* 第一人称隐藏自身模型避免遮挡视线；轨迹线仍显示 */
+  robot.visible=(viewMode!=='robot');
+  document.getElementById('viewtag').textContent=viewMode==='robot'?'机器人视角 · 传感器':'上帝视角 · 可旋转';
+  document.getElementById('viewHint').textContent=viewMode==='robot'
+    ?'雷达点云 + 摄像头识别 · 切回上帝视角可旋转/拖动/设障'
+    :'左键拖拽空白处旋转 · 滚轮缩放 · 拖拽彩色物体移动位置';
+  if(viewMode==='robot')obstacleMode=false,syncObstacleBtn();
+  updateCamera();
+  log('[VIEW] 视角 → '+(viewMode==='robot'?'机器人第一人称':'上帝视角'));
+});
+
+/* 设障模式开关 */
+function syncObstacleBtn(){
+  var btn=document.getElementById('obstacleBtn');
+  btn.classList.toggle('armed',obstacleMode);
+  btn.textContent=obstacleMode?'✚ 点击地面投放…':'✚ 投放障碍';
+}
+document.getElementById('obstacleBtn').addEventListener('click',function(){
+  obstacleMode=!obstacleMode;
+  if(obstacleMode){viewMode='orbit';robot.visible=true;updateCamera();
+    Array.prototype.forEach.call(document.getElementById('viewTabs').children,function(x){x.classList.toggle('on',x.dataset.v==='orbit');});
+    document.getElementById('viewtag').textContent='上帝视角 · 设障模式';
+    document.getElementById('viewHint').textContent='点击地面投放障碍 · 任务途中投放可触发实时绕行';
+  }
+  syncObstacleBtn();
+  log('[SET] 设障模式 '+(obstacleMode?'开启':'关闭'));
+});
+document.getElementById('clearObsBtn').addEventListener('click',clearDynamicObstacles);
 document.getElementById('runBtn').addEventListener('click',function(){
   if(anim.running){stopAnim();return;}
   if(!solution||!solution.ok){recomputeNow();return;}
   anim.running=true;anim.paused=false;anim.leg=0;anim.step=0;
+  anim.replans=0;anim.rescued=null;
+  metric('mReplan','0');metric('mRescue','—');
   logEl.innerHTML='';
   this.disabled=true;this.textContent='■ 停止';
   robotAt(POINTS.start);setArm(FOLDED.yaw,FOLDED.q1,FOLDED.q2);
@@ -1160,14 +1323,99 @@ function resize(){
   if(!w||!h)return;
   renderer.setSize(w,h,false);
   camera.aspect=w/h;camera.updateProjectionMatrix();
+  var dpr=Math.min(window.devicePixelRatio,2);
+  hud.width=Math.round(w*dpr);hud.height=Math.round(h*dpr);
+  hctx.setTransform(dpr,0,0,dpr,0,0);
 }
 window.addEventListener('resize',resize);
+
+/* ===== 机器人第一人称 HUD：雷达点云 + 识别框 + 准星 ===== */
+var hudT=0;
+function drawHUD(){
+  var w=host.clientWidth,h=host.clientHeight;
+  hctx.clearRect(0,0,w,h);
+  if(viewMode!=='robot')return;
+  hudT+=1;
+  var p=robot.position, th=-robot.rotation.y;
+  var cx=w/2, cy=h/2;
+
+  /* —— 雷达扇形扫描：向机器人前方 ±70° 投射射线，遇障碍画点 —— */
+  var rays=61, half=70*Math.PI/180, maxD=22;
+  hctx.lineWidth=1;
+  for(var i=0;i<rays;i++){
+    var a=th-half+(2*half)*i/(rays-1);
+    var d=0.4;
+    while(d<maxD){
+      var sx=p.x+Math.cos(a)*d, sy=p.y+Math.sin(a)*d;
+      if(collide(sx,sy))break;
+      d+=0.35;
+    }
+    if(d>=maxD)continue;
+    /* 把命中点按相机投影到屏幕 */
+    var v=new THREE.Vector3(p.x+Math.cos(a)*d,0.5,p.y+Math.sin(a)*d).project(camera);
+    if(v.z>1)continue;
+    var px=(v.x*0.5+0.5)*w, py=(-v.y*0.5+0.5)*h;
+    var sweep=Math.abs(((i/rays*2)%1)-((hudT/70)%1));
+    var alpha=sweep<0.12?0.85:0.32;
+    hctx.fillStyle='rgba(120,40,28,'+alpha+')';
+    hctx.beginPath();hctx.arc(px,py,2.1,0,Math.PI*2);hctx.fill();
+  }
+
+  /* —— 摄像头识别框：视野内的书本 / 瓶子 / 小垃圾 —— */
+  var targets=[
+    {key:'book',name:'书本',conf:0.94,color:'#3f6f7c'},
+    {key:'bottle',name:'瓶子',conf:0.91,color:'#b5452f'},
+    {key:'debris',name:'小垃圾',conf:0.87,color:'#7a6a4a'}
+  ];
+  targets.forEach(function(t){
+    var q=POINTS[t.key], dx=q.x-p.x, dy=q.y-p.y;
+    var d=Math.hypot(dx,dy);
+    if(d>24)return;
+    var ang=Math.atan2(dy,dx), rel=norm(ang-th);
+    if(Math.abs(rel)>0.55)return; /* 视野外 */
+    var v=new THREE.Vector3(q.x,1.2,q.y).project(camera);
+    if(v.z>1)return;
+    var px=(v.x*0.5+0.5)*w, py=(-v.y*0.5+0.5)*h;
+    if(px<0||px>w||py<0||py>h)return;
+    var bw=Math.max(46,1500/d), bh=bw*0.72;
+    hctx.strokeStyle=t.color;hctx.lineWidth=2;
+    hctx.strokeRect(px-bw/2,py-bh/2,bw,bh);
+    /* 四角加粗 */
+    hctx.lineWidth=3;
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){
+      hctx.beginPath();
+      hctx.moveTo(px+c[0]*bw/2,py+c[1]*bh/2-c[1]*8);
+      hctx.lineTo(px+c[0]*bw/2,py+c[1]*bh/2);
+      hctx.lineTo(px+c[0]*bw/2-c[0]*8,py+c[1]*bh/2);
+      hctx.stroke();
+    });
+    hctx.fillStyle=t.color;
+    hctx.fillRect(px-bw/2,py-bh/2-17,bw*0.78,16);
+    hctx.fillStyle='#fdf2df';hctx.font='11px monospace';
+    hctx.fillText(t.name+' '+(t.conf*100).toFixed(0)+'%',px-bw/2+4,py-bh/2-5);
+  });
+
+  /* —— 准星 —— */
+  hctx.strokeStyle='rgba(40,32,24,0.7)';hctx.lineWidth=1.4;
+  hctx.beginPath();hctx.moveTo(cx-12,cy);hctx.lineTo(cx-4,cy);hctx.moveTo(cx+4,cy);hctx.lineTo(cx+12,cy);
+  hctx.moveTo(cx,cy-12);hctx.lineTo(cx,cy-4);hctx.moveTo(cx,cy+4);hctx.lineTo(cx,cy+12);hctx.stroke();
+
+  /* —— 顶部状态条（含方位，避免与底部 hint 重叠）—— */
+  var deg=((-th*180/Math.PI)%360+360)%360;
+  hctx.fillStyle='rgba(247,236,212,0.9)';hctx.fillRect(10,10,300,26);
+  hctx.strokeStyle='rgba(120,105,82,0.6)';hctx.lineWidth=0.5;hctx.strokeRect(10,10,300,26);
+  hctx.fillStyle='#3a3226';hctx.font='11px monospace';
+  hctx.fillText('LIDAR 360° | CAM ON | HDG '+deg.toFixed(0)+'°',18,27);
+}
+
 updateCamera();resize();
 robotAt(POINTS.start);
 function loop(){
   requestAnimationFrame(loop);
   lidar.rotation.y+=0.06;
+  if(viewMode==='robot')updateCamera();
   renderer.render(scene,camera);
+  drawHUD();
 }
 loop();
 
