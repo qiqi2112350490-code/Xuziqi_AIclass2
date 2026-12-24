@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="6" fill="#a72a1e"/>
-  <rect x="4" y="4" width="56" height="56" rx="3" fill="none" stroke="#fdf2df" stroke-opacity=".55" stroke-width="2"/>
-  <text x="32" y="45" font-family="KaiTi,STKaiti,serif" font-size="38" fill="#fdf2df" text-anchor="middle">徐</text>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6ee7ff"/>
+      <stop offset=".5" stop-color="#a992ff"/>
+      <stop offset="1" stop-color="#ff9b86"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0a1226"/>
+  <rect x="3" y="3" width="58" height="58" rx="12" fill="none" stroke="url(#g)" stroke-width="2.5"/>
+  <text x="32" y="45" font-family="KaiTi,STKaiti,serif" font-size="38" fill="url(#g)" text-anchor="middle">徐</text>
 </svg>

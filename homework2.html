@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f2e7cf">
+<meta name="theme-color" content="#070c1a">
 <title>卷贰 · 以墨训智：九参数参透异或｜课业墨存</title>
 <meta name="description" content="用 PyTorch 与 TensorFlow 实现 2—2—1 多层感知机解决异或问题，并在网页里实时观看参数学习与决策边界的变化。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -21,23 +21,23 @@
 .head h1 .c{color:var(--cinnabar)}
 .head .lede{margin:20px 0 0;max-width:36em;color:var(--ink-2);line-height:2.05}
 .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:30px}
-.facts div{background:#faf3e2;padding:16px 14px}
+.facts div{background:#162444;padding:16px 14px}
 .facts b{display:block;font-family:var(--kai);font-size:26px;color:var(--cinnabar);line-height:1.2}
 .facts span{font-family:var(--hei);font-size:10.5px;letter-spacing:.14em;color:var(--ink-3)}
 
-.task{border:1px solid var(--line);background:linear-gradient(150deg,#fbf5e7,#f1e5cc);padding:30px 34px;position:relative;margin-top:34px}
-.task::before{content:"課題";position:absolute;top:-11px;left:32px;background:#f5ead4;padding:0 10px;font-family:var(--kai);font-size:13px;letter-spacing:.3em;color:var(--cinnabar)}
-.task p{margin:0 0 8px;font-family:var(--kaiti);font-size:17.5px;line-height:2;color:#2a251d}
+.task{border:1px solid var(--line);background:linear-gradient(150deg,#1a2a4e,#162444);padding:30px 34px;position:relative;margin-top:34px}
+.task::before{content:"課題";position:absolute;top:-11px;left:32px;background:#162444;padding:0 10px;font-family:var(--kai);font-size:13px;letter-spacing:.3em;color:var(--cinnabar)}
+.task p{margin:0 0 8px;font-family:var(--kaiti);font-size:17.5px;line-height:2;color:#eef3ff}
 .task p:last-child{margin:0}
 .task .src{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--ink-4);margin-top:12px}
 
 /* 三个境界 */
 .realm{display:flex;gap:10px;flex-wrap:wrap;margin:34px 0 0}
 .realm a{
-  flex:1 1 200px;border:1px solid var(--line);background:#fbf5e7;padding:16px 18px;
+  flex:1 1 200px;border:1px solid var(--line);background:#1a2a4e;padding:16px 18px;
   display:flex;flex-direction:column;gap:5px;transition:.3s;
 }
-.realm a:hover{background:#fff8e9;transform:translateY(-2px);box-shadow:var(--shadow-paper)}
+.realm a:hover{background:#1a2a4e;transform:translateY(-2px);box-shadow:var(--shadow-paper)}
 .realm .n{font-family:var(--kai);font-size:12px;letter-spacing:.3em;color:var(--cinnabar)}
 .realm .t{font-family:var(--kai);font-size:19px;letter-spacing:.06em}
 .realm .d{font-family:var(--hei);font-size:11.5px;color:var(--ink-3);letter-spacing:.04em}
@@ -45,13 +45,13 @@
 .sect{padding-top:8px}
 .sect + .sect{margin-top:8px}
 .body-txt{color:var(--ink-2);font-size:16px;line-height:2.05;max-width:44em}
-.body-txt em{font-style:normal;color:var(--cinnabar);border-bottom:1px dotted #b57363}
+.body-txt em{font-style:normal;color:var(--cinnabar);border-bottom:1px dotted #ffab9a}
 
 /* 实验台通用 */
-.lab{border:1px solid var(--line);background:linear-gradient(165deg,#fdf7e9,#f5ead3);box-shadow:var(--shadow-paper);position:relative}
+.lab{border:1px solid var(--line);background:linear-gradient(165deg,#1a2a4e,#162444);box-shadow:var(--shadow-paper);position:relative}
 .lab-top{
   display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
-  padding:14px 20px;border-bottom:1px solid var(--line);background:#fffaee88;
+  padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(243,199,133,.32);
 }
 .lab-top .ttl{font-family:var(--kai);font-size:19px;letter-spacing:.1em;color:var(--ink)}
 .lab-top .ttl small{font-family:var(--hei);font-size:10.5px;letter-spacing:.14em;color:var(--ink-3);margin-left:8px}
@@ -65,19 +65,19 @@
 .lab-body{padding:18px 20px 22px}
 .ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .btn-sm{
-  padding:7px 14px;border:1px solid var(--line);background:#fffdf6;border-radius:2px;
+  padding:7px 14px;border:1px solid var(--line);background:#1a2a4e;border-radius:2px;
   font-family:var(--song);font-size:13px;letter-spacing:.1em;transition:.2s;
 }
-.btn-sm:hover{border-color:var(--ink);background:#fff}
-.btn-sm.primary{background:var(--seal);border-color:var(--seal);color:#fdf2df}
-.btn-sm.primary:hover{background:#8c1f16}
+.btn-sm:hover{border-color:var(--ink);background:#eef3ff}
+.btn-sm.primary{background:var(--seal);border-color:var(--seal);color:#162444}
+.btn-sm.primary:hover{background:#ff7a8a}
 .btn-sm:disabled{opacity:.4;cursor:not-allowed}
 .sl{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3)}
 .sl input[type=range]{width:112px;accent-color:var(--cinnabar);height:3px}
 .sl b{font-family:var(--mono);color:var(--ink);font-weight:500;min-width:42px;letter-spacing:0}
 
 .grid-lab{display:grid;grid-template-columns:1.02fr 1fr;gap:18px}
-.cell{border:1px solid var(--line-soft);background:#fffdf6;padding:12px 14px 10px;position:relative}
+.cell{border:1px solid var(--line-soft);background:#1a2a4e;padding:12px 14px 10px;position:relative}
 .cell h4{
   margin:0 0 8px;font-family:var(--hei);font-size:11px;font-weight:500;
   letter-spacing:.16em;color:var(--ink-3);display:flex;justify-content:space-between;gap:8px;
@@ -86,23 +86,23 @@
 .cell canvas{display:block;width:100%;height:auto}
 
 /* 输出表 */
-.prow{display:grid;grid-template-columns:74px 1fr 62px 44px;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dotted #e3d6ba;font-family:var(--mono);font-size:11.5px}
+.prow{display:grid;grid-template-columns:74px 1fr 62px 44px;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dotted #13203d;font-family:var(--mono);font-size:11.5px}
 .prow:last-child{border-bottom:0}
 .prow .q{color:var(--ink-2);letter-spacing:.06em}
-.prow .bar{height:9px;background:#efe3c9;position:relative;overflow:hidden;border-radius:1px}
-.prow .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#b98a6c,#9c3a2c);transition:width .18s}
+.prow .bar{height:9px;background:#13203d;position:relative;overflow:hidden;border-radius:1px}
+.prow .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ffb37a,#ff9b86);transition:width .18s}
 .prow .v{text-align:right;color:var(--ink)}
 .prow .ok{text-align:right;color:var(--jade);font-size:10px;letter-spacing:.1em}
 .prow .no{text-align:right;color:var(--cinnabar);font-size:10px;letter-spacing:.1em}
 
 /* 参数字表 */
 .params{display:grid;grid-template-columns:1fr;gap:0;margin-top:6px}
-.params div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dotted #e3d6ba;padding:4px 0;font-family:var(--mono);font-size:11.5px}
+.params div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dotted #13203d;padding:4px 0;font-family:var(--mono);font-size:11.5px}
 .params .k{color:var(--ink-3);letter-spacing:.06em}
 .params .val{display:flex;gap:8px}
 .params .val i{font-style:normal;min-width:46px;text-align:right}
 .params .val i.pos{color:var(--cinnabar)}
-.params .val i.neg{color:#3d5c6b}
+.params .val i.neg{color:#5ea8d8}
 
 /* 印章 */
 .stamp{
@@ -120,46 +120,46 @@
   border-bottom:2px solid transparent;margin-bottom:-1px;transition:.2s;
 }
 .tabs button.on{color:var(--cinnabar);border-bottom-color:var(--cinnabar)}
-.code-shell{position:relative;background:#fdf8ec;border:1px solid var(--line-soft);border-top:0}
+.code-shell{position:relative;background:#162444;border:1px solid var(--line-soft);border-top:0}
 pre.code{
   margin:0;padding:18px 20px 20px;overflow:auto;max-height:520px;
-  font-family:var(--mono);font-size:12.2px;line-height:1.85;color:#2b2620;
+  font-family:var(--mono);font-size:12.2px;line-height:1.85;color:#eef3ff;
   tab-size:2;white-space:pre;
 }
-pre.code .cm{color:#8a7f68;font-style:italic}
-pre.code .st{color:#9c3a2c}
-pre.code .kw{color:#5b4a86}
-pre.code .fn{color:#3d5c6b}
-pre.code .step{border-left:2px solid #c9b48c;margin-left:-20px;padding-left:18px;display:block;background:#f7eed9}
-pre.code .s1{border-left-color:#9c3a2c}
-pre.code .s2{border-left-color:#8b6a3c}
-pre.code .s3{border-left-color:#3d5c6b}
-pre.code .s4{border-left-color:#4c6b5c}
-pre.code .s5{border-left-color:#6b4c6b}
-.code-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 16px;border-top:1px solid var(--line-soft);background:#f6ecd6}
+pre.code .cm{color:#94a7ce;font-style:italic}
+pre.code .st{color:#ff9b86}
+pre.code .kw{color:#a992ff}
+pre.code .fn{color:#5ea8d8}
+pre.code .step{border-left:2px solid #6d81ab;margin-left:-20px;padding-left:18px;display:block;background:#13203d}
+pre.code .s1{border-left-color:#ff9b86}
+pre.code .s2{border-left-color:#f3c785}
+pre.code .s3{border-left-color:#5ea8d8}
+pre.code .s4{border-left-color:#5de0d0}
+pre.code .s5{border-left-color:#a992ff}
+.code-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 16px;border-top:1px solid var(--line-soft);background:#1a2a4e}
 .code-bar .fname{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--ink-3)}
 .code-bar .acts{display:flex;gap:8px}
-.code-bar a,.code-bar button{font-family:var(--hei);font-size:11.5px;letter-spacing:.08em;color:var(--ink-2);border:1px solid var(--line);padding:4px 10px;border-radius:2px;background:#fffdf5}
+.code-bar a,.code-bar button{font-family:var(--hei);font-size:11.5px;letter-spacing:.08em;color:var(--ink-2);border:1px solid var(--line);padding:4px 10px;border-radius:2px;background:#1a2a4e}
 .code-bar a:hover,.code-bar button:hover{border-color:var(--ink);color:var(--ink)}
 
 /* 步骤对照表 */
 .map{display:grid;grid-template-columns:52px 1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:20px;font-size:12.5px}
-.map > div{background:#fbf5e7;padding:11px 13px;font-family:var(--mono);font-size:11.5px;line-height:1.7}
-.map > div.hd{background:#f2e6cd;font-family:var(--hei);font-size:10.5px;letter-spacing:.14em;color:var(--ink-3)}
+.map > div{background:#1a2a4e;padding:11px 13px;font-family:var(--mono);font-size:11.5px;line-height:1.7}
+.map > div.hd{background:#162444;font-family:var(--hei);font-size:10.5px;letter-spacing:.14em;color:var(--ink-3)}
 .map .stp{font-family:var(--kai);font-size:15px;color:var(--cinnabar);letter-spacing:.06em}
 
 /* 终端 */
-.term{background:#221f1a;border:1px solid #37312a;box-shadow:inset 0 0 60px #00000055}
-.term-bar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #3a342c}
-.term-bar i{width:8px;height:8px;border-radius:50%;background:#5c5348;display:block}
-.term-bar span{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:#9d9484;margin-left:6px}
-.term pre{margin:0;padding:16px 18px 20px;font-family:var(--mono);font-size:11.6px;line-height:1.85;color:#e2d8c3;overflow:auto;max-height:420px}
-.term pre .dim{color:#8d8574}
-.term pre .ok{color:#a9c99a}
-.term pre .hl{color:#e0a48f}
+.term{background:#eef3ff;border:1px solid #c2d0ee;box-shadow:inset 0 0 60px rgba(0,0,0,.33)}
+.term-bar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #c2d0ee}
+.term-bar i{width:8px;height:8px;border-radius:50%;background:#b6c6e8;display:block}
+.term-bar span{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:#94a7ce;margin-left:6px}
+.term pre{margin:0;padding:16px 18px 20px;font-family:var(--mono);font-size:11.6px;line-height:1.85;color:#13203d;overflow:auto;max-height:420px}
+.term pre .dim{color:#94a7ce}
+.term pre .ok{color:#8ef0dc}
+.term pre .hl{color:#ffb37a}
 
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.metric{border:1px solid var(--line);background:#fbf5e7;padding:16px 18px}
+.metric{border:1px solid var(--line);background:#1a2a4e;padding:16px 18px}
 .metric .k{font-family:var(--hei);font-size:10.5px;letter-spacing:.14em;color:var(--ink-3)}
 .metric .v{font-family:var(--kai);font-size:26px;letter-spacing:.04em;color:var(--ink);margin-top:4px}
 .metric .d{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-4);margin-top:2px}
@@ -191,7 +191,9 @@ pre.code .s5{border-left-color:#6b4c6b}
   </header>
 
   <!-- ============ 卷首 ============ -->
-  <section class="head wrap">
+  <section class="head photo-hero">
+    <img class="bg" src="assets/images/red-bridge.jpg" alt="朱桥金阁">
+    <div class="wrap">
     <span class="eyebrow">卷 贰 · 第二篇 第 15 节 · MLP 学习参数的实现与可视化</span>
     <h1>以墨训智<br><span class="c">九参数参透异或</span></h1>
     <p class="lede">
@@ -220,6 +222,7 @@ pre.code .s5{border-left-color:#6b4c6b}
       <a href="#realm1"><span class="n">第一境</span><span class="t">一线之界</span><span class="d">单层感知机为什么不行</span></a>
       <a href="#realm2"><span class="n">第二境</span><span class="t">折地成界</span><span class="d">隐藏层把平面折起来</span></a>
       <a href="#realm3"><span class="n">第三境</span><span class="t">观变</span><span class="d">九个参数怎样走到位</span></a>
+    </div>
     </div>
   </section>
 
@@ -318,8 +321,8 @@ pre.code .s5{border-left-color:#6b4c6b}
       </div>
       <div class="lab-body">
         <p class="tiny" style="margin:0 0 14px">
-          <b style="color:#9c3a2c">朱色虚线</b>　h₁ 判「有 x₁ 而无 x₂」
-          　　<b style="color:#3d5c6b">青色虚线</b>　h₂ 判「有 x₂ 而无 x₁」——两线平行，把平面切成三条带子。
+          <b style="color:#ff9b86">朱色虚线</b>　h₁ 判「有 x₁ 而无 x₂」
+          　　<b style="color:#5ea8d8">青色虚线</b>　h₂ 判「有 x₂ 而无 x₁」——两线平行，把平面切成三条带子。
         </p>
         <div class="grid-lab">
           <div class="cell">
@@ -540,17 +543,17 @@ pre.code .s5{border-left-color:#6b4c6b}
       </div>
     </div>
     <div class="grid3">
-      <div class="verdict" style="border:1px solid var(--line);background:#fbf5e7">
+      <div class="verdict" style="border:1px solid var(--line);background:#1a2a4e">
         <span class="mark">其一</span>
         <h4>隐藏层不是「多一层」，是换坐标系</h4>
         <p>它把线性不可分的问题搬到另一个空间里，让那里存在一条能分开的直线。XOR 是两个半平面的「或」，这就是它的几何含义。</p>
       </div>
-      <div class="verdict" style="border:1px solid var(--line);background:#fbf5e7">
+      <div class="verdict" style="border:1px solid var(--line);background:#1a2a4e">
         <span class="mark">其二</span>
         <h4>九个参数也够看一场完整的戏</h4>
         <p>张量、前向、损失、求梯度、更新——五件事在 2—2—1 上全部出现，一步不少。网络再大，流程也是这五步的放大。</p>
       </div>
-      <div class="verdict" style="border:1px solid var(--line);background:#fbf5e7">
+      <div class="verdict" style="border:1px solid var(--line);background:#1a2a4e">
         <span class="mark">其三</span>
         <h4>可视化不是装饰，是诊断</h4>
         <p>损失曲线停住、边界再也不动，说明卡在平台或局部极小；换初值、调学习率，比盯着数字瞎猜有效得多。</p>
@@ -585,8 +588,8 @@ pre.code .s5{border-left-color:#6b4c6b}
    0. 共用工具
    ========================================================= */
 const C = {
-  ink:'#211e19', ink2:'#4a4235', ink3:'#8c8069', line:'#d2c0a0',
-  paper:'#fdf8ec', paper2:'#f3e7ce', cin:'#9c3a2c', jade:'#4c6b5c', blue:'#3d5c6b'
+  ink:'#eef3ff', ink2:'#c2d0ee', ink3:'#94a7ce', line:'#354b78',
+  paper:'#162444', paper2:'#162444', cin:'#ff9b86', jade:'#5de0d0', blue:'#5ea8d8'
 };
 const sig = z => 1 / (1 + Math.exp(-z));
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
@@ -627,7 +630,7 @@ function setupCanvas(cv){
     ctx.fillStyle = C.paper; ctx.fillRect(0,0,w,h);
 
     // 网格
-    ctx.strokeStyle = '#e6d8bb'; ctx.lineWidth = 1;
+    ctx.strokeStyle = '#13203d'; ctx.lineWidth = 1;
     for(let i=0;i<=4;i++){
       const p = i/4;
       ctx.beginPath(); ctx.moveTo(X0+p*S, Y0); ctx.lineTo(X0+p*S, Y0+S); ctx.stroke();
@@ -659,13 +662,13 @@ function setupCanvas(cv){
       ctx.beginPath(); ctx.moveTo(...pA); ctx.lineTo(...pB);
       ctx.strokeStyle = C.cin; ctx.lineWidth = 1.6; ctx.setLineDash([]); ctx.stroke();
       // 阴影带
-      ctx.strokeStyle = '#9c3a2c22'; ctx.lineWidth = 14; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,155,134,.16)'; ctx.lineWidth = 14; ctx.stroke();
     } else if (Math.abs(w1) > 1e-6){
       const x = -b/w1;
       const pA = px(x, -0.6), pB = px(x, 1.6);
       ctx.beginPath(); ctx.moveTo(...pA); ctx.lineTo(...pB);
       ctx.strokeStyle = C.cin; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.strokeStyle = '#9c3a2c22'; ctx.lineWidth = 14; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,155,134,.16)'; ctx.lineWidth = 14; ctx.stroke();
     }
     ctx.restore();
 
@@ -677,16 +680,16 @@ function setupCanvas(cv){
       else { ctx.fillStyle = C.paper; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.stroke(); }
       // 预测标记
       ctx.beginPath();
-      if (r.pred === 1){ ctx.arc(X, Y, 17, 0, Math.PI*2); ctx.strokeStyle = '#9c3a2c66'; ctx.lineWidth = 1; ctx.setLineDash([2,3]); ctx.stroke(); ctx.setLineDash([]); }
+      if (r.pred === 1){ ctx.arc(X, Y, 17, 0, Math.PI*2); ctx.strokeStyle = 'rgba(255,155,134,.4)'; ctx.lineWidth = 1; ctx.setLineDash([2,3]); ctx.stroke(); ctx.setLineDash([]); }
       // 标签
-      ctx.fillStyle = r.y === 1 ? '#fdf3e2' : C.ink;
+      ctx.fillStyle = r.y === 1 ? '#162444' : C.ink;
       ctx.font = '12px DM Mono, monospace'; ctx.textAlign = 'center'; ctx.textBaseline='middle';
       ctx.fillText(String(r.y), X, Y+0.5);
       ctx.textAlign = 'start'; ctx.textBaseline='alphabetic';
       // 错标
       if (!r.ok){
         ctx.beginPath(); ctx.arc(X, Y, 24, 0, Math.PI*2);
-        ctx.strokeStyle = '#9c3a2c'; ctx.lineWidth = 1.2; ctx.setLineDash([3,4]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = '#ff9b86'; ctx.lineWidth = 1.2; ctx.setLineDash([3,4]); ctx.stroke(); ctx.setLineDash([]);
       }
     });
 
@@ -699,7 +702,7 @@ function setupCanvas(cv){
     if (hits === 4){
       verdict.innerHTML = '四个点全对。但请再想想：这条线是凭什么分对的？把 w₁ 或 w₂ 挪一点点，它就会崩——<em>这种「刚好」不是学习</em>。';
     } else {
-      verdict.innerHTML = `还有 <b style="color:#9c3a2c">${4-hits}</b> 个点分错。无论怎么拖动，最多也只能对三个：因为异类的点夹在对角线上，<em>一条直线切不开两个对角</em>。`;
+      verdict.innerHTML = `还有 <b style="color:#ff9b86">${4-hits}</b> 个点分错。无论怎么拖动，最多也只能对三个：因为异类的点夹在对角线上，<em>一条直线切不开两个对角</em>。`;
     }
   }
 
@@ -726,9 +729,9 @@ function setupCanvas(cv){
     w1s.value = best.w1.toFixed(2); w2s.value = best.w2.toFixed(2); bs.value = best.b.toFixed(2);
     draw();
     if (best.acc === 4){
-      verdict.innerHTML = '<b style="color:#4c6b5c">居然全对了？</b> 严格来说，这四个点在 (0,1) 与 (1,0) 之间必有一对同侧——除非采样到了极端参数（把某个点推到判定边界上）。试试把线挪 0.05，再回来。';
+      verdict.innerHTML = '<b style="color:#5de0d0">居然全对了？</b> 严格来说，这四个点在 (0,1) 与 (1,0) 之间必有一对同侧——除非采样到了极端参数（把某个点推到判定边界上）。试试把线挪 0.05，再回来。';
     } else {
-      verdict.innerHTML = '十万条线试过，最好只有 <b style="color:#9c3a2c">75%</b>。<em>这就是单层感知机的天花板</em>——不是参数没调好，是模型能力不够。';
+      verdict.innerHTML = '十万条线试过，最好只有 <b style="color:#ff9b86">75%</b>。<em>这就是单层感知机的天花板</em>——不是参数没调好，是模型能力不够。';
     }
   });
 
@@ -791,7 +794,7 @@ function setupCanvas(cv){
       const [X,Y] = P(x1,x2);
       ctx.beginPath(); ctx.arc(X,Y,12,0,Math.PI*2);
       if (y===1){ctx.fillStyle=C.cin;ctx.fill();} else {ctx.fillStyle=C.paper;ctx.fill();ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.stroke();}
-      ctx.fillStyle = y===1 ? '#fdf3e2' : C.ink;
+      ctx.fillStyle = y===1 ? '#162444' : C.ink;
       ctx.font='12px DM Mono, monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(String(y),X,Y+0.5); ctx.textAlign='start'; ctx.textBaseline='alphabetic';
     });
@@ -809,11 +812,11 @@ function setupCanvas(cv){
     ctx.globalAlpha = 0.15 + 0.85 * T;
     ctx.beginPath(); ctx.moveTo(...P(-0.16, 0.76)); ctx.lineTo(...P(0.76, -0.16));
     ctx.strokeStyle = C.cin; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.strokeStyle = '#9c3a2c18'; ctx.lineWidth = 16; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,155,134,.10)'; ctx.lineWidth = 16; ctx.stroke();
 
     // 网络当前门槛：3h₁ + 3h₂ − 2.5 = 0，即 h₁ + h₂ = 0.833
     ctx.beginPath(); ctx.moveTo(...P(-0.1, 0.933)); ctx.lineTo(...P(0.933, -0.1));
-    ctx.strokeStyle = '#8c8069'; ctx.lineWidth = 1; ctx.setLineDash([5,4]); ctx.stroke();
+    ctx.strokeStyle = '#94a7ce'; ctx.lineWidth = 1; ctx.setLineDash([5,4]); ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -827,11 +830,11 @@ function setupCanvas(cv){
       // 轨迹
       if (T > 0.02 && T < 0.98){
         ctx.beginPath(); ctx.moveTo(...P(start[0],start[1])); ctx.lineTo(X,Y);
-        ctx.strokeStyle = '#9c3a2c55'; ctx.lineWidth = .9; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(255,155,134,.33)'; ctx.lineWidth = .9; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
       }
       ctx.beginPath(); ctx.arc(X,Y,12,0,Math.PI*2);
       if (y===1){ctx.fillStyle=C.cin;ctx.fill();} else {ctx.fillStyle=C.paper;ctx.fill();ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.stroke();}
-      ctx.fillStyle = y===1 ? '#fdf3e2' : C.ink;
+      ctx.fillStyle = y===1 ? '#162444' : C.ink;
       ctx.font='12px DM Mono, monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(String(y),X,Y+0.5);
       ctx.fillStyle = C.ink3; ctx.font='9px DM Mono, monospace';
@@ -963,7 +966,7 @@ function setupCanvas(cv){
 
   function drawNet(){
     const { ctx, w, h } = cvNet;
-    ctx.clearRect(0,0,w,h); ctx.fillStyle = '#fffdf6'; ctx.fillRect(0,0,w,h);
+    ctx.clearRect(0,0,w,h); ctx.fillStyle = '#1a2a4e'; ctx.fillRect(0,0,w,h);
     const out = forward();
     const LX = [90, 250, 410], LY = { in:[95, 235], hid:[118, 212], out:[165] };
 
@@ -989,7 +992,7 @@ function setupCanvas(cv){
       ctx.beginPath(); ctx.arc(x,y,21,0,Math.PI*2);
       ctx.fillStyle = fill; ctx.fill();
       ctx.strokeStyle = C.ink; ctx.lineWidth = 1.1; ctx.stroke();
-      ctx.fillStyle = fill === '#fffdf6' ? C.ink : '#fdf3e2';
+      ctx.fillStyle = fill === '#1a2a4e' ? C.ink : '#162444';
       ctx.font = '12px DM Mono, monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(label, x, y);
       if (sub){
@@ -999,12 +1002,12 @@ function setupCanvas(cv){
       ctx.textAlign='start'; ctx.textBaseline='alphabetic';
     };
     // 输入（显示当前样本之一 0,1）
-    node(LX[0], LY.in[0], '#fffdf6', 'x₁', '');
-    node(LX[0], LY.in[1], '#fffdf6', 'x₂', '');
-    node(LX[1], LY.hid[0], '#f6e7c8', 'h₁', out[0].h[0].toFixed(2));
-    node(LX[1], LY.hid[1], '#f6e7c8', 'h₂', out[0].h[1].toFixed(2));
+    node(LX[0], LY.in[0], '#1a2a4e', 'x₁', '');
+    node(LX[0], LY.in[1], '#1a2a4e', 'x₂', '');
+    node(LX[1], LY.hid[0], '#13203d', 'h₁', out[0].h[0].toFixed(2));
+    node(LX[1], LY.hid[1], '#13203d', 'h₂', out[0].h[1].toFixed(2));
     const p = out[0].p;
-    node(LX[2], LY.out[0], p > .5 ? '#e8c9bd' : '#e6dfc9', 'ŷ', p.toFixed(2));
+    node(LX[2], LY.out[0], p > .5 ? '#ffb3a0' : '#13203d', 'ŷ', p.toFixed(2));
 
     // 标注
     ctx.fillStyle = C.ink3; ctx.font='10px Noto Sans SC, sans-serif';
@@ -1024,7 +1027,7 @@ function setupCanvas(cv){
     const size = Math.min(w - PADL - PADR, h - PADT - PADB);
     const x0 = PADL, y0 = PADT;
 
-    ctx.clearRect(0,0,w,h); ctx.fillStyle = '#fffdf6'; ctx.fillRect(0,0,w,h);
+    ctx.clearRect(0,0,w,h); ctx.fillStyle = '#1a2a4e'; ctx.fillRect(0,0,w,h);
 
     // 概率场
     const g = fieldBuf.getContext('2d');
@@ -1093,11 +1096,11 @@ function setupCanvas(cv){
       const px = x0 + x1*size, py = y0 + (1-x2)*size;
       const correct = (out[i].p >= .5 ? 1 : 0) === Y[i];
       ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI*2);
-      ctx.fillStyle = Y[i] === 1 ? '#f6e5d6' : '#fdf8ec'; ctx.fill();
-      ctx.strokeStyle = correct ? C.ink : '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = Y[i] === 1 ? '#13203d' : '#162444'; ctx.fill();
+      ctx.strokeStyle = correct ? C.ink : '#eef3ff'; ctx.lineWidth = 1.6; ctx.stroke();
       if (!correct){
         ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI*2);
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.strokeStyle = '#eef3ff'; ctx.lineWidth = 2.4; ctx.stroke();
       }
       ctx.fillStyle = C.ink; ctx.font = '10px DM Mono, monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(String(Y[i]), px, py+0.5); ctx.textAlign='start'; ctx.textBaseline='alphabetic';
@@ -1108,11 +1111,11 @@ function setupCanvas(cv){
   function drawLoss(){
     const { ctx, w, h } = cvLoss;
     const L = 46, R = 16, T = 14, B = 30;
-    ctx.clearRect(0,0,w,h); ctx.fillStyle = '#fffdf6'; ctx.fillRect(0,0,w,h);
+    ctx.clearRect(0,0,w,h); ctx.fillStyle = '#1a2a4e'; ctx.fillRect(0,0,w,h);
     const W = w-L-R, H = h-T-B;
 
     // 网格
-    ctx.strokeStyle = '#efe3c9'; ctx.lineWidth = 1;
+    ctx.strokeStyle = '#13203d'; ctx.lineWidth = 1;
     for (let i=0;i<=4;i++){
       const y = T + H*i/4;
       ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(L+W,y); ctx.stroke();
@@ -1130,10 +1133,10 @@ function setupCanvas(cv){
       realCurves.forEach((curve, k) => {
         ctx.beginPath();
         curve.forEach((l, i) => { const X = px(i+1), Y = py(l); i ? ctx.lineTo(X,Y) : ctx.moveTo(X,Y); });
-        ctx.strokeStyle = k === 0 ? '#4c6b5c66' : '#3d5c6b66';
+        ctx.strokeStyle = k === 0 ? 'rgba(93,224,208,.4)' : 'rgba(110,231,255,.4)';
         ctx.lineWidth = 1.2; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
       });
-      ctx.fillStyle = '#4c6b5c'; ctx.font='9.5px DM Mono, monospace';
+      ctx.fillStyle = '#5de0d0'; ctx.font='9.5px DM Mono, monospace';
       ctx.fillText('— — 真跑：PyTorch / TensorFlow', L+8, T+12);
     }
 
@@ -1263,7 +1266,7 @@ function setupCanvas(cv){
     const md = (pt && tf) ? Math.max(...pt.loss.map((v,i) => Math.abs(v - tf.loss[i]))) : null;
     const same = document.getElementById('runSame');
     same.textContent = md != null ? `预测一致 · 逐轮差 ${md.toExponential(1)}` : '—';
-    same.style.color = '#4c6b5c';
+    same.style.color = '#5de0d0';
     same.style.fontSize = md != null ? '19px' : '';
   }
 
@@ -1389,6 +1392,14 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') location.href = 'homework1.html';
   if (e.key === 'ArrowRight') location.href = 'homework3.html';
 });
+</script>
+<script>
+/* 全站正文可见性保险：防止 IntersectionObserver 在异常环境下不触发导致白屏 */
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  for(var i=0;i<els.length;i++)els[i].classList.add('in');
+  setTimeout(function(){for(var j=0;j<els.length;j++)els[j].classList.add('in');},1200);
+})();
 </script>
 </body>
 </html>

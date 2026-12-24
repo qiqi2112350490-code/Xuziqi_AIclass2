@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f2e7cf">
+<meta name="theme-color" content="#070c1a">
 <title>课业墨存 · 徐子祺｜人工智能概论作业三卷</title>
 <meta name="description" content="徐子祺（2662404047）人工智能概论课程作业存稿：卷一为四种 AI Agent 使用手记，卷二为 MLP 学习参数的实现与可视化，卷三为扫地机器人应用评估。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/style.css">
 <style>
 /* ---------- 首页专用 ---------- */
-.hero{position:relative;padding:74px 0 26px;overflow:hidden}
+.hero{position:relative;padding:96px 0 72px;overflow:hidden;min-height:560px;display:flex;align-items:center}
 .hero-in{display:grid;grid-template-columns:1.08fr .92fr;gap:46px;align-items:center}
 .hero h1{
   font-family:var(--kai);font-weight:400;margin:18px 0 0;
@@ -31,7 +31,7 @@
 .plate{position:relative;aspect-ratio:1/1.02;display:grid;place-items:center}
 .plate .wash{
   position:absolute;inset:6% 8%;border-radius:50%;
-  background:radial-gradient(circle at 42% 38%, #2c2a2420, #6b5a3a10 46%, transparent 68%);
+  background:radial-gradient(circle at 42% 38%, rgba(110,231,255,.06), rgba(169,146,255,.05) 46%, transparent 68%);
   filter:blur(6px);
 }
 .plate .frame{position:absolute;inset:0;border:1px solid var(--line)}
@@ -41,15 +41,15 @@
 .plate .cols{display:flex;gap:26px;justify-content:center;padding:0 10%}
 .plate .col{
   font-family:var(--kai);font-size:clamp(26px,3.4vw,40px);line-height:1.34;
-  letter-spacing:.2em;color:#242019;
+  letter-spacing:.2em;color:#fff4e8;
 }
 .plate .col.small{font-size:clamp(15px,1.7vw,20px);color:var(--ink-3);letter-spacing:.34em}
 .plate .big-seal{
   position:absolute;right:9%;bottom:8%;width:66px;height:66px;
-  background:var(--seal);color:#fdf2df;display:grid;place-items:center;
+  background:var(--seal);color:#162444;display:grid;place-items:center;
   font-family:var(--kai);font-size:15px;line-height:1.12;text-align:center;
   letter-spacing:.04em;border-radius:3px;transform:rotate(-5deg);
-  box-shadow:inset 0 0 0 2px #ffffff2e, 0 2px 0 #ffffff44;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.18), 0 2px 0 rgba(255,255,255,.27);
 }
 .plate .cap{position:absolute;left:9%;bottom:9%;font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--ink-4)}
 
@@ -61,13 +61,13 @@
 .vol{
   display:flex;flex-direction:column;padding:0;overflow:hidden;
   transition:transform .4s cubic-bezier(.2,.7,.2,1), box-shadow .4s;
-  background:linear-gradient(165deg,#fcf6e7,#f3e8d1 62%,#eee0c3);
+  background:linear-gradient(165deg,#162444,#162444 62%,#13203d);
 }
 .vol:hover{transform:translateY(-4px);box-shadow:var(--shadow-lift)}
 .vol-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:26px 28px 0}
 .vol-no{
   font-family:var(--kai);font-size:15px;letter-spacing:.3em;color:var(--cinnabar);
-  border:1px solid #c58d7f;padding:4px 10px 4px 13px;border-radius:2px;
+  border:1px solid #ff9b86;padding:4px 10px 4px 13px;border-radius:2px;
 }
 .vol-date{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--ink-4);padding-top:8px}
 .vol h3{
@@ -78,7 +78,7 @@
 .vol .tags{display:flex;flex-wrap:wrap;gap:7px;margin:18px 28px 0}
 .vol .tags span{
   font-family:var(--hei);font-size:11px;letter-spacing:.1em;color:var(--ink-3);
-  border:1px solid var(--line);padding:2px 9px;border-radius:2px;background:#fffaef66;
+  border:1px solid var(--line);padding:2px 9px;border-radius:2px;background:rgba(110,231,255,.22);
 }
 .vol .go{
   margin:22px 28px 26px;padding-top:18px;border-top:1px solid var(--line-soft);
@@ -91,7 +91,7 @@
 /* 导览 */
 .guide{padding:12px 0 0}
 .guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
-.guide-grid > div{background:#f9f2e1;padding:24px 24px 26px}
+.guide-grid > div{background:#13203d;padding:24px 24px 26px}
 .guide-grid h4{margin:0 0 8px;font-family:var(--song);font-size:15.5px;font-weight:600;letter-spacing:.06em}
 .guide-grid p{margin:0;font-size:13.6px;line-height:1.85;color:var(--ink-3)}
 .guide-grid .n{font-family:var(--kai);font-size:20px;color:var(--cinnabar);display:block;margin-bottom:6px;letter-spacing:.1em}
@@ -125,7 +125,8 @@
     </div>
   </header>
 
-  <section class="hero">
+  <section class="hero photo-hero">
+    <img class="bg" src="assets/images/sunset-sea.jpg" alt="暮海日落">
     <div class="wrap hero-in">
       <div>
         <span class="eyebrow">人工智能概论 · 作业存稿</span>
@@ -133,7 +134,7 @@
         <p class="lede">
           一卷记「用」：四种 AI Agent 装在桌面上的真实手感。<br>
           一卷究「理」：一个只有九个参数的小网络，怎样把异或学会。<br>
-          一卷谈「证」：把扫地机器人的「扫得干净」拆成可复核的数。
+          一卷谈「证」：让会伸手的扫地机器人，把感知与规划都变成可复核的数。
         </p>
         <div class="meta">
           <span>徐子祺 / 2662404047</span>
@@ -147,6 +148,7 @@
         </div>
       </div>
       <div class="plate" aria-hidden="true">
+        <img class="plate-bg" src="assets/images/glass-tower.jpg" alt="">
         <div class="frame"></div>
         <div class="wash"></div>
         <div class="cols">
@@ -172,6 +174,7 @@
 
     <div class="vol-grid">
       <a class="vol sheet" href="homework1.html">
+        <div class="cover-strip"><img src="assets/images/sky-terrace.jpg" alt="云顶观台" loading="lazy"></div>
         <div class="vol-top">
           <span class="vol-no">卷 壹</span>
           <span class="vol-date">2026 . 09</span>
@@ -185,6 +188,7 @@
       </a>
 
       <a class="vol sheet" href="homework2.html">
+        <div class="cover-strip"><img src="assets/images/red-bridge.jpg" alt="朱桥金阁" loading="lazy"></div>
         <div class="vol-top">
           <span class="vol-no">卷 贰</span>
           <span class="vol-date">2026 . 11</span>
@@ -198,16 +202,17 @@
       </a>
 
       <a class="vol sheet" href="homework3.html">
+        <div class="cover-strip"><img src="assets/images/garden-city.jpg" alt="古松城池" loading="lazy"></div>
         <div class="vol-top">
           <span class="vol-no">卷 叁</span>
           <span class="vol-date">2026 . 12</span>
         </div>
-        <h3>把「扫得干净」拆成可复核的数</h3>
+        <h3>会伸手的扫地机器人</h3>
         <p class="desc">
-          照课堂 FMR / FNMR 的评估思路，把扫地机器人的覆盖拆成漏扫与误走两类错误。三种导航策略在浏览器里真实跑，实时算覆盖率与重复率，再对齐国标与公开实测数据，看一个百分比该怎么读。
+          圆盘底盘嵌一只可折叠机械臂，在 3D 房间里联合求最短路径，连续完成书本上架与瓶子入桶。还能开摄像头现场采样、人工标注验证，并亲手铺设玻璃与地毯陷阱，对比三种感知方案的碰撞与误停。
         </p>
-        <div class="tags"><span>应用评估</span><span>覆盖率</span><span>导航策略</span><span>国标口径</span><span>可交互实验</span></div>
-        <div class="go"><span>展卷三 →</span><em>ROBOT VACUUM EVALUATION</em></div>
+        <div class="tags"><span>3D 仿真</span><span>联合最短</span><span>混合 A*</span><span>RRT</span><span>传感器压力测试</span></div>
+        <div class="go"><span>展卷三 →</span><em>ROBOT · DIGITAL TWIN</em></div>
       </a>
     </div>
   </section>
@@ -230,13 +235,33 @@
       <div>
         <span class="n">二</span>
         <h4>实验台是能动手的</h4>
-        <p>卷二的训练台可以播放、暂停、单步、改学习率、换初始权重；卷三的导航实验台能切换三种策略与两种比较口径，覆盖率与重复率都是当场算出来的。</p>
+        <p>卷二的训练台可以播放、暂停、单步、改学习率、换初始权重；卷三可以拖动 3D 物体、现场拍照识别、铺地面布置传感器陷阱，所有指标都当场算出来。</p>
       </div>
       <div>
         <span class="n">三</span>
         <h4>代码可下载可对照</h4>
         <p>PyTorch 与 TensorFlow 两版脚本原样放在 <code>code/</code> 目录，网页里逐行标注了五个步骤的对应写法。</p>
       </div>
+    </div>
+  </section>
+
+  <div class="wrap"><div class="divider"><i></i></div></div>
+
+  <section class="wrap">
+    <div class="vol-head">
+      <div>
+        <span class="eyebrow">LIGHT &amp; HORIZON · SIX FRAMES</span>
+        <h2 style="font-family:var(--kai);font-weight:400;font-size:clamp(26px,3vw,34px);margin:0;letter-spacing:.08em">光影志 · 六帧</h2>
+      </div>
+      <span class="mono">玻璃幕墙与日落海面 · 同一段旅途</span>
+    </div>
+    <div class="gallery reveal">
+      <div class="gcard"><img src="assets/images/sunset-sea.jpg" alt="暮海上日落于山脊，船尾泛起浪花" loading="lazy"><div class="cap"><b>暮海归航</b><span>01 / HORIZON</span></div></div>
+      <div class="gcard"><img src="assets/images/sky-terrace.jpg" alt="山顶圆形石铺观景台与蓝天白云" loading="lazy"><div class="cap"><b>云顶观台</b><span>02 / SKY TERRACE</span></div></div>
+      <div class="gcard"><img src="assets/images/stone-inscription.jpg" alt="木匾书法与假山绿植" loading="lazy"><div class="cap"><b>石影题字</b><span>03 / STONE &amp; INK</span></div></div>
+      <div class="gcard"><img src="assets/images/red-bridge.jpg" alt="红桥与金色亭阁倒映池中" loading="lazy"><div class="cap"><b>朱桥金阁</b><span>04 / RED BRIDGE</span></div></div>
+      <div class="gcard"><img src="assets/images/glass-tower.jpg" alt="玻璃幕墙现代高楼" loading="lazy"><div class="cap"><b>云幕高楼</b><span>05 / GLASS TOWER</span></div></div>
+      <div class="gcard"><img src="assets/images/garden-city.jpg" alt="中式园林水池枯树与远处高楼同框" loading="lazy"><div class="cap"><b>古松城池</b><span>06 / GARDEN &amp; CITY</span></div></div>
     </div>
   </section>
 
@@ -267,6 +292,14 @@ const io = new IntersectionObserver(es => es.forEach(en => {
   if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
 }), { threshold: .12 });
 document.querySelectorAll('.vol, .guide-grid > div').forEach(el => { el.classList.add('reveal'); io.observe(el); });
+</script>
+<script>
+/* 全站正文可见性保险：防止 IntersectionObserver 在异常环境下不触发导致白屏 */
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  for(var i=0;i<els.length;i++)els[i].classList.add('in');
+  setTimeout(function(){for(var j=0;j<els.length;j++)els[j].classList.add('in');},1200);
+})();
 </script>
 </body>
 </html>

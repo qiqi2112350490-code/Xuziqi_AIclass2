@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f2e7cf">
+<meta name="theme-color" content="#070c1a">
 <title>卷叁 · 会伸手的扫地机器人｜课业墨存</title>
 <meta name="description" content="人工智能概论第三次作业：带折叠机械臂的扫地机器人，在可旋转缩放的 3D 仿真房间里，用联合最短规划连续完成书本上架与瓶子入桶，混合 A*、RRT-Connect、Informed RRT* 三种算法当场计算，含机械臂逆运动学与摆动时间；并支持摄像头/上传图片现场采样、物体识别与人工标注验证，把真实世界注入仿真重新规划；新增传感器压力测试台，可铺设玻璃/地毯/镜面/强光陷阱，对比纯雷达、视觉融合、多传感器三种方案的碰撞与误停。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -18,20 +18,20 @@
 .head h1 .c{color:var(--cinnabar)}
 .head .lede{margin:20px 0 0;max-width:36em;color:var(--ink-2);line-height:2.05}
 .head .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:30px;max-width:600px}
-.head .strip div{background:#faf3e2;padding:13px 8px;text-align:center}
+.head .strip div{background:#162444;padding:13px 8px;text-align:center}
 .head .strip b{display:block;font-family:var(--kai);font-size:23px;color:var(--cinnabar);line-height:1.2}
 .head .strip span{font-family:var(--hei);font-size:10px;letter-spacing:.1em;color:var(--ink-3)}
 .colophon{border-left:1px solid var(--line);padding-left:22px;line-height:2.1}
 .colophon .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.22em;color:var(--ink-4);display:block}
 .colophon p{margin:2px 0 14px;font-size:13.6px;color:var(--ink-2)}
 
-.question{border:1px solid var(--line);background:linear-gradient(150deg,#fbf5e7,#f1e5cc);padding:36px 40px;position:relative}
-.question::before{content:"題記";position:absolute;top:-11px;left:34px;background:#f5ead4;padding:0 10px;font-family:var(--kai);font-size:13px;letter-spacing:.3em;color:var(--cinnabar)}
-.question p{margin:0;font-family:var(--kaiti);font-size:clamp(17px,1.9vw,21px);line-height:2.1;letter-spacing:.03em;color:#2a251d}
-.question p em{font-style:normal;color:var(--cinnabar);border-bottom:1px solid #c8907f}
+.question{border:1px solid var(--line);background:linear-gradient(150deg,#1a2a4e,#162444);padding:36px 40px;position:relative}
+.question::before{content:"題記";position:absolute;top:-11px;left:34px;background:#162444;padding:0 10px;font-family:var(--kai);font-size:13px;letter-spacing:.3em;color:var(--cinnabar)}
+.question p{margin:0;font-family:var(--kaiti);font-size:clamp(17px,1.9vw,21px);line-height:2.1;letter-spacing:.03em;color:#eef3ff}
+.question p em{font-style:normal;color:var(--cinnabar);border-bottom:1px solid #ffb3a0}
 
 .robot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:30px;align-items:center}
-.robot-art{border:1px solid var(--line);background:#f6ecd6;padding:10px}
+.robot-art{border:1px solid var(--line);background:#1a2a4e;padding:10px}
 .robot-art svg{width:100%;height:auto;display:block}
 .spec{width:100%;border-collapse:collapse;font-size:13.5px}
 .spec th,.spec td{border-bottom:1px solid var(--line-soft);padding:12px 8px;text-align:left;vertical-align:top;line-height:1.7}
@@ -40,45 +40,45 @@
 .spec td{color:var(--ink-2)}
 
 .flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
-.flow .step{background:#faf3e2;padding:22px 16px;position:relative;min-height:172px}
+.flow .step{background:#162444;padding:22px 16px;position:relative;min-height:172px}
 .flow .step .n{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink-4)}
 .flow .step h4{font-family:var(--kai);font-weight:400;font-size:23px;margin:8px 0 8px;color:var(--ink)}
 .flow .step p{margin:0;font-size:12.6px;line-height:1.75;color:var(--ink-3)}
-.flow .step .tool{position:absolute;bottom:14px;left:16px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--cinnabar);border:1px solid #d7b4a8;padding:2px 7px}
+.flow .step .tool{position:absolute;bottom:14px;left:16px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--cinnabar);border:1px solid #ffb3a0;padding:2px 7px}
 
-.lab{border:1px solid var(--line);background:#fbf5e7;padding:24px 26px 26px}
+.lab{border:1px solid var(--line);background:#1a2a4e;padding:24px 26px 26px}
 .lab-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
-.tabs{display:inline-flex;border:1px solid var(--line);background:#f3e8d1;flex-wrap:wrap}
+.tabs{display:inline-flex;border:1px solid var(--line);background:#162444;flex-wrap:wrap}
 .tabs button{padding:8px 13px;font-family:var(--hei);font-size:12px;letter-spacing:.06em;color:var(--ink-3);border-right:1px solid var(--line);transition:.25s}
 .tabs button:last-child{border-right:0}
-.tabs button.on{background:var(--seal);color:#fdf2df}
-.tabs button:hover:not(.on){background:#fff8e8;color:var(--ink)}
-.mini{padding:8px 13px;border:1px solid var(--line);background:#f9f1de;font-family:var(--song);font-size:12.5px;letter-spacing:.08em;transition:.25s}
-.mini:hover{border-color:var(--ink);background:#fff8e8}
-.mini.solid{background:var(--ink);color:#f7efdd;border-color:var(--ink)}
+.tabs button.on{background:var(--seal);color:#162444}
+.tabs button:hover:not(.on){background:#1a2a4e;color:var(--ink)}
+.mini{padding:8px 13px;border:1px solid var(--line);background:#162444;font-family:var(--song);font-size:12.5px;letter-spacing:.08em;transition:.25s}
+.mini:hover{border-color:var(--ink);background:#1a2a4e}
+.mini.solid{background:var(--ink);color:#13203d;border-color:var(--ink)}
 .mini.solid:hover{background:var(--cinnabar);border-color:var(--cinnabar)}
 .mini:disabled{opacity:.45;cursor:not-allowed}
 .spacer{flex:1}
 .barlabel{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--ink-4)}
 
 .lab-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.72fr);gap:22px;align-items:start}
-.stage3d{border:1px solid var(--line);background:#efe2c6;position:relative;overflow:hidden;aspect-ratio:3/2}
+.stage3d{border:1px solid var(--line);background:#13203d;position:relative;overflow:hidden;aspect-ratio:3/2}
 .stage3d canvas{display:block;width:100%;height:100%}
 .stage3d #hud3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.stage3d .hint{position:absolute;left:12px;bottom:10px;font-family:var(--hei);font-size:10.5px;color:#5c4f3a;background:#f7ecd4cc;padding:5px 9px;border:1px solid var(--line);pointer-events:none;line-height:1.6}
-.stage3d .viewtag{position:absolute;right:12px;top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#6f6552;background:#f7ecd4cc;padding:4px 8px;border:1px solid var(--line);pointer-events:none}
-.mini.armed{background:#9c3a2c;color:#fdf2df;border-color:#9c3a2c}
-.mini.armed:hover{background:#7d2c21;border-color:#7d2c21}
+.stage3d .hint{position:absolute;left:12px;bottom:10px;font-family:var(--hei);font-size:10.5px;color:#b6c6e8;background:rgba(14,24,48,.86);padding:5px 9px;border:1px solid var(--line);pointer-events:none;line-height:1.6}
+.stage3d .viewtag{position:absolute;right:12px;top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#94a7ce;background:rgba(14,24,48,.86);padding:4px 8px;border:1px solid var(--line);pointer-events:none}
+.mini.armed{background:#ff9b86;color:#162444;border-color:#ff9b86}
+.mini.armed:hover{background:#e86379;border-color:#e86379}
 .legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:9px;font-family:var(--hei);font-size:10.5px;color:var(--ink-3)}
 .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
 
-.panel{border:1px solid var(--line);background:#faf3e2;padding:16px}
+.panel{border:1px solid var(--line);background:#162444;padding:16px}
 .panel h4{font-family:var(--hei);font-size:10px;letter-spacing:.18em;color:var(--ink-4);margin:0 0 12px;font-weight:500}
-.statusbox{border-left:2px solid var(--cinnabar);padding:10px 12px;margin-bottom:14px;min-height:92px;background:#fff8e866}
+.statusbox{border-left:2px solid var(--cinnabar);padding:10px 12px;margin-bottom:14px;min-height:92px;background:rgba(255,155,134,.16)}
 .statusbox .badge{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--cinnabar)}
 .statusbox .msg{font-family:var(--song);font-size:14px;line-height:1.7;margin-top:5px;color:var(--ink)}
 .readout{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:12px}
-.readout div{background:#f9f1de;padding:11px 6px;text-align:center}
+.readout div{background:#162444;padding:11px 6px;text-align:center}
 .readout b{display:block;font-family:var(--mono);font-size:18px;color:var(--cinnabar);line-height:1.3}
 .readout span{font-family:var(--hei);font-size:9.5px;letter-spacing:.06em;color:var(--ink-3)}
 .metricrow{display:flex;justify-content:space-between;font-family:var(--hei);font-size:11.5px;padding:7px 0;border-bottom:1px solid var(--line-soft);color:var(--ink-3)}
@@ -88,74 +88,74 @@
 .slider label{display:flex;justify-content:space-between;font-family:var(--hei);font-size:11px;color:var(--ink-3);margin-bottom:5px}
 .slider label b{font-family:var(--mono);color:var(--cinnabar);font-weight:500}
 .slider input{width:100%;accent-color:var(--cinnabar)}
-.logbox{margin-top:12px;max-height:132px;overflow:auto;border:1px solid var(--line-soft);background:#f6ecd6;padding:9px 10px;font-family:var(--mono);font-size:10px;line-height:1.8;color:var(--ink-3)}
+.logbox{margin-top:12px;max-height:132px;overflow:auto;border:1px solid var(--line-soft);background:#1a2a4e;padding:9px 10px;font-family:var(--mono);font-size:10px;line-height:1.8;color:var(--ink-3)}
 .logbox .hl{color:var(--cinnabar)}
 .lab-note{margin-top:16px;font-family:var(--hei);font-size:11.2px;line-height:1.8;color:var(--ink-3)}
 
 /* 现场采样实验室 */
-.capture{border:1px solid var(--line);background:#fbf5e7;padding:24px 26px 26px}
+.capture{border:1px solid var(--line);background:#1a2a4e;padding:24px 26px 26px}
 .cap-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:22px;align-items:start}
-.cap-view{border:1px solid var(--line);background:#1e1b16;position:relative;aspect-ratio:4/3;overflow:hidden}
+.cap-view{border:1px solid var(--line);background:#0a1022;position:relative;aspect-ratio:4/3;overflow:hidden}
 .cap-view video,.cap-view canvas{display:block;width:100%;height:100%;object-fit:cover}
 .cap-view #capPreview{position:absolute;inset:0;pointer-events:none}
-.cap-view .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#c9bda1;font-family:var(--hei);font-size:12px;text-align:center;padding:20px;line-height:1.8}
-.cap-view .ph b{font-family:var(--kai);font-size:21px;color:#e8d9b8;font-weight:400;letter-spacing:.08em}
-.cap-view .camtag{position:absolute;left:10px;top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#f0e2c2;background:#1e1b16aa;padding:4px 8px;border:1px solid #6b6150}
-.cap-view .camtag.live::before{content:"●";color:#d9553f;margin-right:6px}
+.cap-view .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#7b91bb;font-family:var(--hei);font-size:12px;text-align:center;padding:20px;line-height:1.8}
+.cap-view .ph b{font-family:var(--kai);font-size:21px;color:#13203d;font-weight:400;letter-spacing:.08em}
+.cap-view .camtag{position:absolute;left:10px;top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#162444;background:rgba(7,12,26,.8);padding:4px 8px;border:1px solid #94a7ce}
+.cap-view .camtag.live::before{content:"●";color:#ff7a8a;margin-right:6px}
 .cap-shots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
-.cap-shots .shot{border:1px solid var(--line);background:#f5ead4;padding:5px 6px;font-family:var(--hei);font-size:10.5px;color:var(--ink-3);cursor:pointer;transition:.2s}
+.cap-shots .shot{border:1px solid var(--line);background:#162444;padding:5px 6px;font-family:var(--hei);font-size:10.5px;color:var(--ink-3);cursor:pointer;transition:.2s}
 .cap-shots .shot:hover{border-color:var(--cinnabar)}
-.cap-shots .shot.on{border-color:var(--cinnabar);background:#f7e2d6;color:var(--ink)}
+.cap-shots .shot.on{border-color:var(--cinnabar);background:#13203d;color:var(--ink)}
 .cap-shots .shot b{font-family:var(--mono);color:var(--cinnabar);margin-right:5px}
-.cpanel{border:1px solid var(--line);background:#faf3e2;padding:16px}
-.cresult{border-left:2px solid var(--cinnabar);padding:10px 12px;background:#fff8e866;margin-bottom:12px}
+.cpanel{border:1px solid var(--line);background:#162444;padding:16px}
+.cresult{border-left:2px solid var(--cinnabar);padding:10px 12px;background:rgba(255,155,134,.16);margin-bottom:12px}
 .cresult .pred{font-family:var(--kai);font-size:24px;color:var(--cinnabar);line-height:1.2}
 .cresult .conf{font-family:var(--mono);font-size:10px;color:var(--ink-4);margin-top:3px;letter-spacing:.06em}
 .cresult .truth{font-family:var(--hei);font-size:11px;color:var(--ink-3);margin-top:8px;line-height:1.7}
 .cbar{margin:9px 0}
 .cbar label{display:flex;justify-content:space-between;font-family:var(--hei);font-size:11px;color:var(--ink-3);margin-bottom:4px}
 .cbar label b{font-family:var(--mono);color:var(--ink-2);font-weight:500}
-.cbar .track{height:9px;background:#e9dcc0;border:1px solid var(--line-soft);position:relative}
+.cbar .track{height:9px;background:#162444;border:1px solid var(--line-soft);position:relative}
 .cbar .track i{display:block;height:100%;background:var(--seal);width:0;transition:width .5s}
-.cbar .track i.alt{background:#7a6a4a}
+.cbar .track i.alt{background:#d9b98a}
 .truthtabs{display:flex;gap:6px;margin:10px 0 8px;flex-wrap:wrap}
-.truthtabs button{padding:7px 11px;border:1px solid var(--line);background:#f9f1de;font-family:var(--song);font-size:12px;color:var(--ink-3);cursor:pointer;transition:.2s}
-.truthtabs button:hover{background:#fff8e8;color:var(--ink)}
-.truthtabs button.sel{background:var(--seal);border-color:var(--seal);color:#fdf2df}
-.verdict{padding:9px 11px;border:1px solid var(--line-soft);background:#f6ecd6;font-family:var(--hei);font-size:11.5px;line-height:1.7;color:var(--ink-3);min-height:40px}
-.verdict.ok{border-color:#6b8f6a;background:#eef3e8;color:#3f6b4a}
-.verdict.no{border-color:#b98a80;background:#f7e8e2;color:#9c3a2c}
+.truthtabs button{padding:7px 11px;border:1px solid var(--line);background:#162444;font-family:var(--song);font-size:12px;color:var(--ink-3);cursor:pointer;transition:.2s}
+.truthtabs button:hover{background:#1a2a4e;color:var(--ink)}
+.truthtabs button.sel{background:var(--seal);border-color:var(--seal);color:#162444}
+.verdict{padding:9px 11px;border:1px solid var(--line-soft);background:#1a2a4e;font-family:var(--hei);font-size:11.5px;line-height:1.7;color:var(--ink-3);min-height:40px}
+.verdict.ok{border-color:#5de0d0;background:#152e35;color:#5de0d0}
+.verdict.no{border-color:#ffb3a0;background:#2b1a2c;color:#ff9b86}
 .cstats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:12px}
-.cstats div{background:#f9f1de;padding:10px 5px;text-align:center}
+.cstats div{background:#162444;padding:10px 5px;text-align:center}
 .cstats b{display:block;font-family:var(--mono);font-size:18px;color:var(--cinnabar);line-height:1.3}
 .cstats span{font-family:var(--hei);font-size:9.5px;color:var(--ink-3)}
 .cdisclaim{font-family:var(--hei);font-size:10.5px;line-height:1.75;color:var(--ink-4);border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
 .cdisclaim b{color:var(--cinnabar);font-weight:500}
 
 /* 传感器压力测试台 */
-.stress{border:1px solid var(--line);background:#fbf5e7;padding:24px 26px 26px}
+.stress{border:1px solid var(--line);background:#1a2a4e;padding:24px 26px 26px}
 .stress-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(285px,.78fr);gap:22px;align-items:start}
-.stress-view{border:1px solid var(--line);background:#efe2c6;position:relative;overflow:hidden}
+.stress-view{border:1px solid var(--line);background:#13203d;position:relative;overflow:hidden}
 .stress-view canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
-.stress-view .vtag{position:absolute;left:10px;top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#6f6552;background:#f7ecd4cc;padding:4px 8px;border:1px solid var(--line);pointer-events:none}
-.paintbtn{padding:7px 9px;border:1px solid var(--line);background:#f9f1de;font-family:var(--hei);font-size:11px;color:var(--ink-3);cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:5px}
+.stress-view .vtag{position:absolute;left:10px;top:10px;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#94a7ce;background:rgba(14,24,48,.86);padding:4px 8px;border:1px solid var(--line);pointer-events:none}
+.paintbtn{padding:7px 9px;border:1px solid var(--line);background:#162444;font-family:var(--hei);font-size:11px;color:var(--ink-3);cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:5px}
 .paintbtn i{width:11px;height:11px;border:1px solid var(--line-soft);display:inline-block}
-.paintbtn:hover{background:#fff8e8}
-.paintbtn.on{background:var(--seal);border-color:var(--seal);color:#fdf2df}
+.paintbtn:hover{background:#1a2a4e}
+.paintbtn.on{background:var(--seal);border-color:var(--seal);color:#162444}
 .stress-legend{display:flex;gap:11px;flex-wrap:wrap;margin-top:10px;font-family:var(--hei);font-size:10px;color:var(--ink-3)}
 .stress-legend i{display:inline-block;width:11px;height:11px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
-.sdetail{margin-top:11px;border:1px solid var(--line-soft);background:#f6ecd6;padding:10px 11px;font-family:var(--mono);font-size:10px;line-height:1.95;color:var(--ink-3)}
+.sdetail{margin-top:11px;border:1px solid var(--line-soft);background:#1a2a4e;padding:10px 11px;font-family:var(--mono);font-size:10px;line-height:1.95;color:var(--ink-3)}
 .sdetail .row{display:flex;justify-content:space-between}
 .sdetail b{color:var(--ink-2);font-weight:500}
-.sdetail .pass{color:#4c7a52}.sdetail .fail{color:#9c3a2c}
-.cmp tr.best td{background:#eef3e8;color:#3f6b4a}
+.sdetail .pass{color:#5de0d0}.sdetail .fail{color:#ff9b86}
+.cmp tr.best td{background:#152e35;color:#5de0d0}
 
 .cmp{width:100%;border-collapse:collapse;font-size:13px}
 .cmp th,.cmp td{border-bottom:1px solid var(--line-soft);padding:12px 10px;text-align:left;vertical-align:top;line-height:1.7}
 .cmp thead th{font-family:var(--hei);font-size:10px;letter-spacing:.12em;color:var(--ink-3);border-bottom:1px solid var(--line)}
 .cmp td:first-child{font-family:var(--song);font-weight:600;color:var(--cinnabar);white-space:nowrap}
 .cmp td{color:var(--ink-2)}
-.cmp tr.hl td{background:#f7e7d766;color:var(--ink)}
+.cmp tr.hl td{background:rgba(255,155,134,.16);color:var(--ink)}
 .cmp .num{font-family:var(--mono)}
 
 .verdict{padding:24px 22px;border-left:2px solid var(--cinnabar)}
@@ -195,8 +195,9 @@
     </div>
   </header>
 
-  <section class="head wrap">
-    <div class="head-in">
+  <section class="head photo-hero">
+    <img class="bg" src="assets/images/garden-city.jpg" alt="古松城池">
+    <div class="wrap head-in">
       <div>
         <span class="eyebrow">卷 叁 · 人工智能应用 · 扫地机器人</span>
         <h1>会伸手的<br><span class="c">扫地机器人</span></h1>
@@ -246,30 +247,30 @@
       <div class="robot-art reveal">
         <svg viewBox="0 0 420 380" role="img" aria-label="带折叠机械臂的扫地机器人构型图">
           <defs>
-            <radialGradient id="gBody" cx="40%" cy="35%"><stop offset="0" stop-color="#fbf3e0"/><stop offset="1" stop-color="#e3d2b0"/></radialGradient>
-            <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#b9a582" stroke-width="1" opacity=".5"/></pattern>
+            <radialGradient id="gBody" cx="40%" cy="35%"><stop offset="0" stop-color="#1a2a4e"/><stop offset="1" stop-color="#354b78"/></radialGradient>
+            <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#6d81ab" stroke-width="1" opacity=".5"/></pattern>
           </defs>
-          <ellipse cx="200" cy="250" rx="150" ry="72" fill="url(#hatch)" stroke="#a89a80" stroke-width="1.2"/>
-          <ellipse cx="200" cy="238" rx="150" ry="72" fill="url(#gBody)" stroke="#6f6552" stroke-width="1.6"/>
-          <ellipse cx="200" cy="238" rx="132" ry="60" fill="none" stroke="#c4b18d" stroke-width="1" stroke-dasharray="4 4"/>
-          <circle cx="200" cy="222" r="30" fill="#efe2c6" stroke="#6f6552" stroke-width="1.4"/>
-          <circle cx="200" cy="222" r="21" fill="#9c3a2c" opacity=".85"/>
-          <circle cx="200" cy="222" r="9" fill="#fbf3e0"/>
-          <path d="M200 222 L200 168 M200 222 L250 200 M200 222 L150 200" stroke="#9c3a2c" stroke-width="1" opacity=".45" stroke-dasharray="3 3"/>
-          <text x="200" y="226" text-anchor="middle" font-size="9" fill="#fbf3e0" font-family="monospace">LiDAR</text>
-          <rect x="252" y="228" width="30" height="18" rx="5" fill="#4a4235"/>
-          <circle cx="267" cy="237" r="6" fill="#2a251d" stroke="#8d7f68"/>
-          <text x="267" y="263" text-anchor="middle" font-size="9" fill="#6f6552" font-family="monospace">CAM</text>
-          <path d="M168 232 L120 150 L70 108" fill="none" stroke="#8d7f68" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M168 232 L120 150 L70 108" fill="none" stroke="#efe2c6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="168" cy="232" r="9" fill="#9c3a2c" stroke="#6f6552"/>
-          <circle cx="120" cy="150" r="7" fill="#9c3a2c" stroke="#6f6552"/>
-          <circle cx="70" cy="108" r="5" fill="#9c3a2c"/>
-          <path d="M70 108 L52 88 M70 108 L88 88" fill="none" stroke="#4a4235" stroke-width="5" stroke-linecap="round"/>
-          <text x="90" y="96" font-size="12" fill="#9c3a2c" font-family="sans-serif">① 基座回转 + 两段臂 + 夹爪</text>
-          <text x="200" y="150" font-size="11" fill="#6f6552" font-family="sans-serif">② 激光雷达 360° 测距</text>
-          <text x="296" y="228" font-size="11" fill="#6f6552" font-family="sans-serif">③ 视觉识别</text>
-          <text x="150" y="345" text-anchor="middle" font-size="11" fill="#796d59" font-family="sans-serif">差速圆盘底盘 · 非完整性约束</text>
+          <ellipse cx="200" cy="250" rx="150" ry="72" fill="url(#hatch)" stroke="#6d81ab" stroke-width="1.2"/>
+          <ellipse cx="200" cy="238" rx="150" ry="72" fill="url(#gBody)" stroke="#94a7ce" stroke-width="1.6"/>
+          <ellipse cx="200" cy="238" rx="132" ry="60" fill="none" stroke="#456394" stroke-width="1" stroke-dasharray="4 4"/>
+          <circle cx="200" cy="222" r="30" fill="#13203d" stroke="#94a7ce" stroke-width="1.4"/>
+          <circle cx="200" cy="222" r="21" fill="#ff9b86" opacity=".85"/>
+          <circle cx="200" cy="222" r="9" fill="#1a2a4e"/>
+          <path d="M200 222 L200 168 M200 222 L250 200 M200 222 L150 200" stroke="#ff9b86" stroke-width="1" opacity=".45" stroke-dasharray="3 3"/>
+          <text x="200" y="226" text-anchor="middle" font-size="9" fill="#1a2a4e" font-family="monospace">LiDAR</text>
+          <rect x="252" y="228" width="30" height="18" rx="5" fill="#c2d0ee"/>
+          <circle cx="267" cy="237" r="6" fill="#eef3ff" stroke="#94a7ce"/>
+          <text x="267" y="263" text-anchor="middle" font-size="9" fill="#94a7ce" font-family="monospace">CAM</text>
+          <path d="M168 232 L120 150 L70 108" fill="none" stroke="#94a7ce" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M168 232 L120 150 L70 108" fill="none" stroke="#13203d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="168" cy="232" r="9" fill="#ff9b86" stroke="#94a7ce"/>
+          <circle cx="120" cy="150" r="7" fill="#ff9b86" stroke="#94a7ce"/>
+          <circle cx="70" cy="108" r="5" fill="#ff9b86"/>
+          <path d="M70 108 L52 88 M70 108 L88 88" fill="none" stroke="#c2d0ee" stroke-width="5" stroke-linecap="round"/>
+          <text x="90" y="96" font-size="12" fill="#ff9b86" font-family="sans-serif">① 基座回转 + 两段臂 + 夹爪</text>
+          <text x="200" y="150" font-size="11" fill="#94a7ce" font-family="sans-serif">② 激光雷达 360° 测距</text>
+          <text x="296" y="228" font-size="11" fill="#94a7ce" font-family="sans-serif">③ 视觉识别</text>
+          <text x="150" y="345" text-anchor="middle" font-size="11" fill="#94a7ce" font-family="sans-serif">差速圆盘底盘 · 非完整性约束</text>
         </svg>
       </div>
       <div>
@@ -356,14 +357,14 @@
             <div class="hint" id="viewHint">左键拖拽空白处旋转 · 滚轮缩放 · 拖拽彩色物体移动位置</div>
           </div>
           <div class="legend">
-            <span><i style="background:#4a7a86"></i>书本</span>
-            <span><i style="background:#9c3a2c"></i>瓶子</span>
-            <span><i style="background:#7a6a4a"></i>小垃圾</span>
-            <span><i style="background:#3f6b4a"></i>垃圾桶</span>
-            <span><i style="background:#8a5a2b"></i>书架</span>
-            <span><i style="background:#9c3a2c"></i>联合最优路径</span>
-            <span><i style="background:#2b6cb0"></i>绕障重规划</span>
-            <span><i style="background:#8c3b2e"></i>动态障碍</span>
+            <span><i style="background:#6ee7ff"></i>书本</span>
+            <span><i style="background:#ff9b86"></i>瓶子</span>
+            <span><i style="background:#d9b98a"></i>小垃圾</span>
+            <span><i style="background:#5de0d0"></i>垃圾桶</span>
+            <span><i style="background:#f3c785"></i>书架</span>
+            <span><i style="background:#ff9b86"></i>联合最优路径</span>
+            <span><i style="background:#6ee7ff"></i>绕障重规划</span>
+            <span><i style="background:#ff9b86"></i>动态障碍</span>
           </div>
           <p class="lab-note">
             这是 48×32 逻辑房间的 3D 再现。机器人用自行车模型，<span style="color:var(--cinnabar)">不能横移</span>；机械臂用逆运动学跟随，关节有角速度上限。拖动物体后自动重新求联合最优。
@@ -486,11 +487,11 @@
     <div class="stress reveal">
       <div class="lab-bar">
         <span class="barlabel">铺地面 · 在房间内点击或拖动</span>
-        <button class="paintbtn on" data-m="floor"><i style="background:#ded2b6"></i>普通地面</button>
-        <button class="paintbtn" data-m="glass"><i style="background:#a9c8d8"></i>透明玻璃</button>
-        <button class="paintbtn" data-m="carpet"><i style="background:#4a3f34"></i>深色地毯</button>
-        <button class="paintbtn" data-m="mirror"><i style="background:#b9c6d6"></i>镜面反光</button>
-        <button class="paintbtn" data-m="light"><i style="background:#e7d586"></i>强光斑</button>
+        <button class="paintbtn on" data-m="floor"><i style="background:#22345a"></i>普通地面</button>
+        <button class="paintbtn" data-m="glass"><i style="background:#2c7896"></i>透明玻璃</button>
+        <button class="paintbtn" data-m="carpet"><i style="background:#1a2238"></i>深色地毯</button>
+        <button class="paintbtn" data-m="mirror"><i style="background:#4b6396"></i>镜面反光</button>
+        <button class="paintbtn" data-m="light"><i style="background:#f3c785"></i>强光斑</button>
         <span class="spacer"></span>
         <button class="mini" id="presetBtn">⚑ 一键布陷阱</button>
         <button class="mini" id="clearMapBtn">清空</button>
@@ -503,12 +504,12 @@
             <div class="vtag" id="stressTag">READY · 纯雷达</div>
           </div>
           <div class="stress-legend">
-            <span><i style="background:#ded2b6"></i>可扫</span>
-            <span><i style="background:#a9c8d8"></i>玻璃(真障碍)</span>
-            <span><i style="background:#4a3f34"></i>地毯(暗色)</span>
-            <span><i style="background:#b9c6d6"></i>镜面(反光)</span>
-            <span><i style="background:#e7d586"></i>强光斑</span>
-            <span><i style="background:#8a2f22"></i>已扫描</span>
+            <span><i style="background:#22345a"></i>可扫</span>
+            <span><i style="background:#2c7896"></i>玻璃(真障碍)</span>
+            <span><i style="background:#1a2238"></i>地毯(暗色)</span>
+            <span><i style="background:#4b6396"></i>镜面(反光)</span>
+            <span><i style="background:#f3c785"></i>强光斑</span>
+            <span><i style="background:#ff7a8a"></i>已扫描</span>
           </div>
           <p class="lab-note">
             机器人按蛇形路线逐格清扫。每格先用当前感知方案算"障碍置信度"，与阈值比较：判为障碍就绕开（可能误停），判为可走就压上去（可能撞玻璃）。这就是真实扫地机器人<i>悬崖传感器、激光雷达、视觉融合</i>每天面对的取舍。
@@ -1003,8 +1004,8 @@ renderer.outputEncoding=THREE.sRGBEncoding;
 var viewMode='orbit';
 
 var scene=new THREE.Scene();
-scene.background=new THREE.Color(0xe9dcc0);
-scene.fog=new THREE.Fog(0xe9dcc0,90,180);
+scene.background=new THREE.Color(0x0a1226);
+scene.fog=new THREE.Fog(0x0a1226,90,180);
 
 var camera=new THREE.PerspectiveCamera(42,1,0.1,400);
 var CAM={theta:0.72,phi:0.92,dist:74,target:new THREE.Vector3(W/2,0,H/2)};
@@ -1032,34 +1033,34 @@ function updateCamera(){
 }
 
 /* 灯光 */
-scene.add(new THREE.AmbientLight(0xfff3dd,0.72));
-var key=new THREE.DirectionalLight(0xfff0d0,1.0);
+scene.add(new THREE.AmbientLight(0xbcd4ff,0.72));
+var key=new THREE.DirectionalLight(0xffd9b8,1.0);
 key.position.set(18,46,22);key.castShadow=true;
 key.shadow.mapSize.set(2048,2048);
 key.shadow.camera.left=-40;key.shadow.camera.right=40;key.shadow.camera.top=40;key.shadow.camera.bottom=-40;
 key.shadow.camera.near=1;key.shadow.camera.far=120;key.shadow.bias=-0.0005;
 scene.add(key);
-var fill=new THREE.DirectionalLight(0xcfe0e6,0.35);fill.position.set(-20,26,-14);scene.add(fill);
+var fill=new THREE.DirectionalLight(0x6ee7ff,0.35);fill.position.set(-20,26,-14);scene.add(fill);
 
 /* 材质工具 */
 function mat(color,opts){return new THREE.MeshStandardMaterial(Object.assign({color:color,roughness:0.85,metalness:0.02},opts||{}));}
 var MAT={
-  floor:mat(0xe4d5b4,{roughness:1}),
-  wall:mat(0xcdbb98,{roughness:1}),
-  sofa:mat(0x6e7d74), cabinet:mat(0x8a7358), table:mat(0x9a8060),
-  shelfside:mat(0x8a5a2b), tvstand:mat(0x6f6250), partition:mat(0xa89a80),
-  robot:mat(0xf3e7ca,{roughness:0.5,metalness:0.15}),
-  robotDark:mat(0x3a352c), lidar:mat(0x9c3a2c,{metalness:0.3}),
-  arm:mat(0x8d7f68,{metalness:0.4,roughness:0.5}),
-  armJoint:mat(0x9c3a2c,{metalness:0.3}),
-  book:mat(0x3f6f7c), bottle:mat(0xb5452f,{roughness:0.35,metalness:0.05}),
-  debris:mat(0x7a6a4a), bin:mat(0x3f6b4a), shelf:mat(0x8a5a2b)
+  floor:mat(0x1b2b4d,{roughness:1}),
+  wall:mat(0x273b66,{roughness:1}),
+  sofa:mat(0x4b6a8a), cabinet:mat(0x3b4f7d), table:mat(0x4a5e8e),
+  shelfside:mat(0x9a6b4a), tvstand:mat(0x2f3e63), partition:mat(0x4b6294),
+  robot:mat(0xe8f2ff,{roughness:0.5,metalness:0.15}),
+  robotDark:mat(0x1b243c), lidar:mat(0xff7a8a,{metalness:0.3}),
+  arm:mat(0x9ec4e8,{metalness:0.4,roughness:0.5}),
+  armJoint:mat(0xff7a8a,{metalness:0.3}),
+  book:mat(0x6ee7ff), bottle:mat(0xff8f7a,{roughness:0.35,metalness:0.05}),
+  debris:mat(0xf3c785), bin:mat(0x5de0d0), shelf:mat(0x9a6b4a)
 };
 
 /* 地板与网格 */
 var floor=new THREE.Mesh(new THREE.PlaneGeometry(W,H),MAT.floor);
 floor.rotation.x=-Math.PI/2;floor.position.set(W/2,0,H/2);floor.receiveShadow=true;scene.add(floor);
-var grid=new THREE.GridHelper(W,W,0xb9a582,0xcbbc9c);
+var grid=new THREE.GridHelper(W,W,0x6ee7ff,0x35528a);
 grid.position.set(W/2,0.02,H/2);grid.material.opacity=0.35;grid.material.transparent=true;scene.add(grid);
 
 /* 墙（矮墙，避免遮挡） */
@@ -1082,7 +1083,7 @@ OBSTACLES.forEach(function(o){
 });
 
 /* ===== 动态障碍：用户在地面点击投放 ===== */
-var dynMat=mat(0x8c3b2e,{roughness:0.9});
+var dynMat=mat(0xff7a8a,{roughness:0.9});
 function addDynamicObstacle(x,y){
   var s=3.0; /* 障碍占地 3×3 格 */
   var o={x:x-s/2,y:y-s/2,w:s,h:s,t:'dynamic'};
@@ -1129,7 +1130,7 @@ function addBoxTo(g,x,y,z,w,h,d,material,shadow){
   mesh.position.set(x,y,z);mesh.castShadow=!!shadow;mesh.receiveShadow=true;g.add(mesh);return mesh;
 }
 [0.7,1.8,2.9].forEach(function(y,i){
-  var plate=addBoxTo(shelfGroup,0,y,0.72,3.4,0.16,0.12,i===2?mat(0xc98b4a):MAT.shelf,false);
+  var plate=addBoxTo(shelfGroup,0,y,0.72,3.4,0.16,0.12,i===2?mat(0xf3c785):MAT.shelf,false);
   plate.userData.shelfLevel=i;
 });
 var shelfLabel=makeLabel('书架 · 第三层');shelfLabel.position.set(POINTS.shelf.x,4.4,POINTS.shelf.y);scene.add(shelfLabel);
@@ -1138,7 +1139,7 @@ var shelfLabel=makeLabel('书架 · 第三层');shelfLabel.position.set(POINTS.s
 var binGroup=new THREE.Group();binGroup.position.set(POINTS.bin.x,0,POINTS.bin.y);scene.add(binGroup);
 var binBody=new THREE.Mesh(new THREE.CylinderGeometry(1.05,0.9,1.7,20),MAT.bin);
 binBody.position.y=0.85;binBody.castShadow=true;binGroup.add(binBody);
-var binRim=new THREE.Mesh(new THREE.TorusGeometry(1.05,0.1,8,20),mat(0x2b4d36));
+var binRim=new THREE.Mesh(new THREE.TorusGeometry(1.05,0.1,8,20),mat(0x3aa894));
 binRim.rotation.x=Math.PI/2;binRim.position.y=1.7;binGroup.add(binRim);
 var binLabel=makeLabel('垃圾桶');binLabel.position.set(POINTS.bin.x,2.6,POINTS.bin.y);scene.add(binLabel);
 
@@ -1147,8 +1148,8 @@ var draggables=[];
 function makeLabel(text){
   var c=document.createElement('canvas');c.width=256;c.height=64;
   var g=c.getContext('2d');g.fillStyle='rgba(247,236,212,0.92)';g.fillRect(0,0,256,64);
-  g.strokeStyle='#b9a582';g.lineWidth=2;g.strokeRect(1,1,254,62);
-  g.font='28px "Noto Sans SC",sans-serif';g.fillStyle='#6f6552';g.textAlign='center';g.textBaseline='middle';
+  g.strokeStyle='#6d81ab';g.lineWidth=2;g.strokeRect(1,1,254,62);
+  g.font='28px "Noto Sans SC",sans-serif';g.fillStyle='#94a7ce';g.textAlign='center';g.textBaseline='middle';
   g.fillText(text,128,34);
   var tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
@@ -1157,15 +1158,15 @@ function makeLabel(text){
 function makeBook(){
   var g=new THREE.Group();
   var cover=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.35,1.6),MAT.book);cover.castShadow=true;g.add(cover);
-  var pages=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.22,1.45),mat(0xeee3c8));pages.position.y=0.02;g.add(pages);
-  var spine=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.4,1.6),mat(0x2a4d57));spine.position.x=-1.05;g.add(spine);
+  var pages=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.22,1.45),mat(0xeef3ff));pages.position.y=0.02;g.add(pages);
+  var spine=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.4,1.6),mat(0x6ee7ff));spine.position.x=-1.05;g.add(spine);
   return g;
 }
 function makeBottle(){
   var g=new THREE.Group();
   var body=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.68,1.9,16),MAT.bottle);body.position.y=0.95;body.castShadow=true;g.add(body);
   var neck=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.7,12),MAT.bottle);neck.position.y=2.25;g.add(neck);
-  var cap=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.28,12),mat(0x4a4235));cap.position.y=2.7;g.add(cap);
+  var cap=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.28,12),mat(0x8fa2c8));cap.position.y=2.7;g.add(cap);
   return g;
 }
 function makeDebris(){
@@ -1184,9 +1185,9 @@ function addDraggable(key,mesh,color){
   draggables.push({key:key,mesh:mesh,label:lbl});
   return mesh;
 }
-var bookMesh=addDraggable('book',makeBook(),0x3f6f7c);
-var bottleMesh=addDraggable('bottle',makeBottle(),0xb5452f);
-var debrisMesh=addDraggable('debris',makeDebris(),0x7a6a4a);
+var bookMesh=addDraggable('book',makeBook(),0x6ee7ff);
+var bottleMesh=addDraggable('bottle',makeBottle(),0xff8f7a);
+var debrisMesh=addDraggable('debris',makeDebris(),0xf3c785);
 
 /* 机器人（圆盘 + 激光雷达 + 摄像头 + 三自由度机械臂） */
 var robot=new THREE.Group();scene.add(robot);
@@ -1196,7 +1197,7 @@ var bumper=new THREE.Mesh(new THREE.TorusGeometry(2.0,0.12,8,40),MAT.robotDark);
 var lidarBase=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.75,0.18,24),MAT.robotDark);lidarBase.position.y=1.0;robot.add(lidarBase);
 var lidar=new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.6,0.55,24),MAT.lidar);lidar.position.y=1.35;lidar.castShadow=true;robot.add(lidar);
 var cam=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.5,0.5),MAT.robotDark);cam.position.set(1.55,0.95,0.6);robot.add(cam);
-var camLens=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.12,12),mat(0x2a251d));camLens.rotation.z=Math.PI/2;camLens.position.set(1.92,0.95,0.6);robot.add(camLens);
+var camLens=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.12,12),mat(0x0a1022));camLens.rotation.z=Math.PI/2;camLens.position.set(1.92,0.95,0.6);robot.add(camLens);
 // 轮子
 [-1,1].forEach(function(sg){
   var wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.3,16),MAT.robotDark);
@@ -1225,7 +1226,7 @@ setArm(FOLDED.yaw,FOLDED.q1,FOLDED.q2);
 /* 雷达扫描环（半透明） */
 var scanRing=new THREE.Mesh(
   new THREE.RingGeometry(0.5,1.0,48),
-  new THREE.MeshBasicMaterial({color:0x9c3a2c,transparent:true,opacity:0.0,side:THREE.DoubleSide,depthWrite:false})
+  new THREE.MeshBasicMaterial({color:0xff7a8a,transparent:true,opacity:0.0,side:THREE.DoubleSide,depthWrite:false})
 );
 scanRing.rotation.x=-Math.PI/2;scanRing.position.y=0.1;robot.add(scanRing);
 
@@ -1247,7 +1248,7 @@ function drawAllPaths(sol){
   clearPaths();
   if(!sol||!sol.ok)return;
   sol.legs.forEach(function(l,i){
-    drawPath3D(l.path,0x9c3a2c,0.95,0.32);
+    drawPath3D(l.path,0xff7a8a,0.95,0.32);
   });
 }
 
@@ -1414,7 +1415,7 @@ function replanAround(){
     setStage('REPLAN','障碍挡路 · 已绕行重规划（第 '+anim.replans+' 次）');
     log('[REPLAN] 检测到新障碍 → 从当前位姿重规划，'+r.path.length+' 点 / '+(performance.now()-t0).toFixed(0)+'ms',true);
     drawAllPaths(solution);
-    drawPath3D(r.path,0x2b6cb0,1,0.5); /* 蓝色高亮重规划段 */
+    drawPath3D(r.path,0x6ee7ff,1,0.5); /* 蓝色高亮重规划段 */
     return true;
   }
   anim.rescued=false;metric('mRescue','失败 —');
@@ -1592,9 +1593,9 @@ function drawHUD(){
 
   /* —— 摄像头识别框：视野内的书本 / 瓶子 / 小垃圾 —— */
   var targets=[
-    {key:'book',name:'书本',conf:0.94,color:'#3f6f7c'},
-    {key:'bottle',name:'瓶子',conf:0.91,color:'#b5452f'},
-    {key:'debris',name:'小垃圾',conf:0.87,color:'#7a6a4a'}
+    {key:'book',name:'书本',conf:0.94,color:'#6ee7ff'},
+    {key:'bottle',name:'瓶子',conf:0.91,color:'#ff8f7a'},
+    {key:'debris',name:'小垃圾',conf:0.87,color:'#d9b98a'}
   ];
   targets.forEach(function(t){
     var q=POINTS[t.key], dx=q.x-p.x, dy=q.y-p.y;
@@ -1620,7 +1621,7 @@ function drawHUD(){
     });
     hctx.fillStyle=t.color;
     hctx.fillRect(px-bw/2,py-bh/2-17,bw*0.78,16);
-    hctx.fillStyle='#fdf2df';hctx.font='11px monospace';
+    hctx.fillStyle='#162444';hctx.font='11px monospace';
     hctx.fillText(t.name+' '+(t.conf*100).toFixed(0)+'%',px-bw/2+4,py-bh/2-5);
   });
 
@@ -1633,7 +1634,7 @@ function drawHUD(){
   var deg=((-th*180/Math.PI)%360+360)%360;
   hctx.fillStyle='rgba(247,236,212,0.9)';hctx.fillRect(10,10,300,26);
   hctx.strokeStyle='rgba(120,105,82,0.6)';hctx.lineWidth=0.5;hctx.strokeRect(10,10,300,26);
-  hctx.fillStyle='#3a3226';hctx.font='11px monospace';
+  hctx.fillStyle='#c2d0ee';hctx.font='11px monospace';
   hctx.fillText('LIDAR 360° | CAM ON | HDG '+deg.toFixed(0)+'°',18,27);
 }
 
@@ -1936,11 +1937,11 @@ loop();
 
   // 材质：c 底色 / truth 是否真障碍 / note 说明
   var MAT={
-    floor :{c:'#ded2b6',truth:0,note:'可扫地面'},
-    glass :{c:'#a9c8d8',truth:1,note:'透明玻璃（真障碍）'},
-    carpet:{c:'#4a3f34',truth:0,note:'深色地毯（可扫）'},
-    mirror:{c:'#b9c6d6',truth:0,note:'镜面反光（可扫）'},
-    light :{c:'#e7d586',truth:0,note:'强光斑（可扫）'}
+    floor :{c:'#22345a',truth:0,note:'可扫地面'},
+    glass :{c:'#2c7896',truth:1,note:'透明玻璃（真障碍）'},
+    carpet:{c:'#1a2238',truth:0,note:'深色地毯（可扫）'},
+    mirror:{c:'#4b6396',truth:0,note:'镜面反光（可扫）'},
+    light :{c:'#f3c785',truth:0,note:'强光斑（可扫）'}
   };
   // 各感知方案对每种材质输出的"障碍置信度"（>=阈值则判为障碍而绕开）
   var SENSE={
@@ -1985,7 +1986,7 @@ loop();
       var m=grid[y][x],mat=MAT[m],px=x*CELL,py=y*CELL;
       ctx.fillStyle=mat.c;ctx.fillRect(px,py,CELL,CELL);
       if(m==='glass'){
-        ctx.strokeStyle='rgba(60,110,130,.35)';ctx.lineWidth=1;ctx.beginPath();
+        ctx.strokeStyle='rgba(140,225,255,.55)';ctx.lineWidth=1;ctx.beginPath();
         ctx.moveTo(px,py+CELL);ctx.lineTo(px+CELL,py);
         ctx.moveTo(px+CELL/2,py);ctx.lineTo(px+CELL,py+CELL/2);
         ctx.moveTo(px,py+CELL/2);ctx.lineTo(px+CELL/2,py+CELL);ctx.stroke();
@@ -1998,26 +1999,26 @@ loop();
         g.addColorStop(0,'rgba(255,252,220,.9)');g.addColorStop(1,'rgba(255,240,150,0)');
         ctx.fillStyle=g;ctx.fillRect(px,py,CELL,CELL);
       }
-      ctx.strokeStyle='rgba(90,70,45,.16)';ctx.lineWidth=1;ctx.strokeRect(px+.5,py+.5,CELL-1,CELL-1);
+      ctx.strokeStyle='rgba(140,190,255,.24)';ctx.lineWidth=1;ctx.strokeRect(px+.5,py+.5,CELL-1,CELL-1);
       var mk=marks[y][x];
-      if(mk==='cover'){ctx.fillStyle='rgba(150,60,45,.16)';ctx.fillRect(px+2,py+2,CELL-4,CELL-4);}
+      if(mk==='cover'){ctx.fillStyle='rgba(255,155,134,.20)';ctx.fillRect(px+2,py+2,CELL-4,CELL-4);}
       else if(mk==='hit'){
-        ctx.strokeStyle='#a83224';ctx.lineWidth=3;ctx.strokeRect(px+2,py+2,CELL-4,CELL-4);
+        ctx.strokeStyle='#ff7a8a';ctx.lineWidth=3;ctx.strokeRect(px+2,py+2,CELL-4,CELL-4);
         ctx.beginPath();ctx.moveTo(px+9,py+9);ctx.lineTo(px+CELL-9,py+CELL-9);
         ctx.moveTo(px+CELL-9,py+9);ctx.lineTo(px+9,py+CELL-9);ctx.stroke();
       }else if(mk==='stop'){
-        ctx.fillStyle='rgba(190,150,40,.4)';ctx.fillRect(px+2,py+2,CELL-4,CELL-4);
-        ctx.fillStyle='#61490c';ctx.font='bold 17px monospace';ctx.fillText('!',px+CELL/2-4,py+CELL/2+6);
+        ctx.fillStyle='rgba(243,199,133,.34)';ctx.fillRect(px+2,py+2,CELL-4,CELL-4);
+        ctx.fillStyle='#f3c785';ctx.font='bold 17px monospace';ctx.fillText('!',px+CELL/2-4,py+CELL/2+6);
       }else if(mk==='avoid'){
-        ctx.strokeStyle='rgba(70,120,90,.65)';ctx.lineWidth=2;ctx.strokeRect(px+3,py+3,CELL-6,CELL-6);
+        ctx.strokeStyle='rgba(93,224,208,.75)';ctx.lineWidth=2;ctx.strokeRect(px+3,py+3,CELL-6,CELL-6);
       }
     }
-    if(hover){ctx.strokeStyle='#8a2f22';ctx.lineWidth=2;ctx.strokeRect(hover[0]*CELL+1,hover[1]*CELL+1,CELL-2,CELL-2);}
+    if(hover){ctx.strokeStyle='#ff7a8a';ctx.lineWidth=2;ctx.strokeRect(hover[0]*CELL+1,hover[1]*CELL+1,CELL-2,CELL-2);}
     if(run.playing&&run.i<PATH.length){
       var rp=PATH[Math.min(run.i,PATH.length-1)],rx=rp[0]*CELL+CELL/2,ry=rp[1]*CELL+CELL/2;
-      ctx.fillStyle='#2c2a22';ctx.beginPath();ctx.arc(rx,ry,10,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#f3e6c8';ctx.lineWidth=2;ctx.stroke();
-      ctx.fillStyle='#d9553f';ctx.beginPath();ctx.arc(rx+6,ry-6,3,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#eef3ff';ctx.beginPath();ctx.arc(rx,ry,10,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#162444';ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle='#ff7a8a';ctx.beginPath();ctx.arc(rx+6,ry-6,3,0,Math.PI*2);ctx.fill();
     }
   }
 

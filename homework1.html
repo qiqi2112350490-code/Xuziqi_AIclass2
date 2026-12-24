@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f2e7cf">
+<meta name="theme-color" content="#070c1a">
 <title>卷壹 · 四种 Agent 使用手记｜课业墨存</title>
 <meta name="description" content="TRAE、Claude、Codex、WorkBuddy 四款 AI Agent 的真实使用记录：桌面游戏改造、四款对比演示文稿、邮箱整理成表。">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -25,7 +25,7 @@
   display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
   border:1px solid var(--line);margin-top:30px;max-width:520px;
 }
-.head .strip div{background:#faf3e2;padding:14px 12px;text-align:center}
+.head .strip div{background:#162444;padding:14px 12px;text-align:center}
 .head .strip b{display:block;font-family:var(--kai);font-size:26px;color:var(--cinnabar);line-height:1.2}
 .head .strip span{font-family:var(--hei);font-size:10.5px;letter-spacing:.14em;color:var(--ink-3)}
 
@@ -34,10 +34,10 @@
 .colophon p{margin:2px 0 14px;font-size:13.6px;color:var(--ink-2)}
 
 /* 题记 */
-.question{border:1px solid var(--line);background:linear-gradient(150deg,#fbf5e7,#f1e5cc);padding:36px 40px;position:relative}
-.question::before{content:"題記";position:absolute;top:-11px;left:34px;background:#f5ead4;padding:0 10px;font-family:var(--kai);font-size:13px;letter-spacing:.3em;color:var(--cinnabar)}
-.question p{margin:0;font-family:var(--kaiti);font-size:clamp(18px,2vw,22px);line-height:2.1;letter-spacing:.03em;color:#2a251d}
-.question p em{font-style:normal;color:var(--cinnabar);border-bottom:1px solid #c8907f}
+.question{border:1px solid var(--line);background:linear-gradient(150deg,#1a2a4e,#162444);padding:36px 40px;position:relative}
+.question::before{content:"題記";position:absolute;top:-11px;left:34px;background:#162444;padding:0 10px;font-family:var(--kai);font-size:13px;letter-spacing:.3em;color:var(--cinnabar)}
+.question p{margin:0;font-family:var(--kaiti);font-size:clamp(18px,2vw,22px);line-height:2.1;letter-spacing:.03em;color:#eef3ff}
+.question p em{font-style:normal;color:var(--cinnabar);border-bottom:1px solid #ffb3a0}
 
 /* 工具卡 */
 .tool{padding:28px 26px 26px;display:flex;flex-direction:column;gap:10px;position:relative;transition:.35s}
@@ -55,7 +55,7 @@
 .exp h3{font-family:var(--kai);font-weight:400;font-size:clamp(23px,2.4vw,29px);margin:0 0 10px;line-height:1.4;letter-spacing:.04em}
 .exp p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.98;max-width:46em}
 .exp .kv{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.exp .kv span{font-family:var(--hei);font-size:11px;letter-spacing:.1em;color:var(--ink-3);border:1px solid var(--line);padding:2px 9px;background:#fffaef66}
+.exp .kv span{font-family:var(--hei);font-size:11px;letter-spacing:.1em;color:var(--ink-3);border:1px solid var(--line);padding:2px 9px;background:rgba(110,231,255,.22)}
 
 /* 判断卡 */
 .verdict{padding:26px 24px;border-left:2px solid var(--cinnabar)}
@@ -65,7 +65,7 @@
 
 /* 图版 */
 .plates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
-.plate-card{border:1px solid var(--line);background:#fbf5e7;padding:12px 12px 0;cursor:zoom-in;transition:.35s;position:relative}
+.plate-card{border:1px solid var(--line);background:#1a2a4e;padding:12px 12px 0;cursor:zoom-in;transition:.35s;position:relative}
 .plate-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lift)}
 .plate-card img{aspect-ratio:16/10;object-fit:cover;object-position:top left;filter:saturate(.94) contrast(1.01)}
 .plate-card .cap{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:11px 2px 13px}
@@ -73,10 +73,10 @@
 .plate-card .cap span{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--ink-4)}
 
 /* 灯箱 */
-.lb{position:fixed;inset:0;z-index:200;background:#1b1710ee;display:none;place-items:center;padding:4vw;backdrop-filter:blur(3px)}
+.lb{position:fixed;inset:0;z-index:200;background:rgba(8,14,30,.94);display:none;place-items:center;padding:4vw;backdrop-filter:blur(3px)}
 .lb.on{display:grid}
-.lb img{max-width:100%;max-height:86vh;box-shadow:0 40px 90px #000000aa;border:1px solid #ffffff22}
-.lb .close{position:absolute;top:22px;right:28px;color:#f3e6c8;font-family:var(--kai);font-size:26px;letter-spacing:.2em;cursor:pointer}
+.lb img{max-width:100%;max-height:86vh;box-shadow:0 40px 90px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.13)}
+.lb .close{position:absolute;top:22px;right:28px;color:#162444;font-family:var(--kai);font-size:26px;letter-spacing:.2em;cursor:pointer}
 
 @media(max-width:900px){
   .head-in{grid-template-columns:1fr;gap:26px}
@@ -106,8 +106,9 @@
     </div>
   </header>
 
-  <section class="head wrap">
-    <div class="head-in">
+  <section class="head photo-hero">
+    <img class="bg" src="assets/images/sky-terrace.jpg" alt="云顶观台">
+    <div class="wrap head-in">
       <div>
         <span class="eyebrow">卷 壹 · 网站展示 Agent 使用</span>
         <h1>把想法交给<br><span class="c">另一个工作台</span></h1>
@@ -342,6 +343,14 @@ const io = new IntersectionObserver(es => es.forEach(en => {
   if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
 }), { threshold: .1 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+<script>
+/* 全站正文可见性保险：防止 IntersectionObserver 在异常环境下不触发导致白屏 */
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  for(var i=0;i<els.length;i++)els[i].classList.add('in');
+  setTimeout(function(){for(var j=0;j<els.length;j++)els[j].classList.add('in');},1200);
+})();
 </script>
 </body>
 </html>
