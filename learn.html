@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070c1a">
+<meta name="description" content="人工智能概论第三次作业 · 训练室：浏览器内真实深度 Q 网络（DQN）通过强化学习自行学会应对扫地机器人传感器欺骗。">
+<title>训练室 · 让 AI 自己学会避开陷阱 | 徐子祺</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+:root{
+  --bg:#070c1a;--panel:rgba(16,27,52,.74);--line:rgba(122,168,230,.22);--line2:rgba(122,168,230,.10);
+  --ink:#e8f1ff;--ink2:#a9bddc;--muted:#7489ae;
+  --cyan:#6ee7ff;--gold:#f3c785;--coral:#ff7a8a;--mint:#5de0d0;--violet:#b69bff;
+  --mono:"JetBrains Mono","Cascadia Code","SF Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+body{
+  min-height:100vh;overflow-x:hidden;
+  background:radial-gradient(1100px 700px at 10% -8%,rgba(72,132,220,.24),transparent 62%),
+    radial-gradient(900px 620px at 92% 6%,rgba(182,155,255,.16),transparent 60%),
+    radial-gradient(800px 800px at 50% 110%,rgba(93,224,208,.10),transparent 62%),var(--bg);
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:radial-gradient(1px 1px at 12% 24%,rgba(255,255,255,.55),transparent),
+    radial-gradient(1px 1px at 78% 14%,rgba(255,255,255,.45),transparent),
+    radial-gradient(1px 1px at 34% 68%,rgba(255,255,255,.35),transparent);
+  background-size:340px 340px,410px 410px,290px 290px;}
+.topbar{position:relative;z-index:2;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:14px 26px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(11,19,38,.92),rgba(11,19,38,.62));backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand-mark{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,rgba(182,155,255,.24),rgba(110,231,255,.18));border:1px solid rgba(182,155,255,.45);box-shadow:0 0 22px rgba(182,155,255,.18)}
+.brand-mark svg{width:20px;height:20px}
+.brand h1{font-size:16px;margin:0;letter-spacing:.06em;font-weight:650}
+.brand small{display:block;font:10px/1.4 var(--mono);color:var(--muted);letter-spacing:.16em;margin-top:2px}
+.nav-links{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.nav-links a{text-decoration:none;color:var(--ink2);font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid transparent;transition:.2s}
+.nav-links a:hover{color:var(--cyan);border-color:var(--line);background:rgba(110,231,255,.06)}
+.nav-links a.active{color:var(--violet);border-color:rgba(182,155,255,.45);background:rgba(182,155,255,.12)}
+.arena{position:relative;z-index:1;max-width:1680px;margin:0 auto;padding:18px 22px 32px;display:grid;grid-template-columns:226px minmax(0,1fr) 310px;gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(14px);overflow:hidden;margin-bottom:12px}
+.card:last-child{margin-bottom:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line2);font:11px/1.3 var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.card-h b{color:var(--ink);font-weight:600}
+.card-b{padding:12px 14px}
+.act{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:9px 10px;margin-bottom:6px;border-radius:9px;border:1px solid var(--line);background:rgba(110,231,255,.08);color:var(--ink);font-size:12px;cursor:pointer;transition:.16s;font-family:inherit}
+.act:hover{background:rgba(110,231,255,.16);border-color:rgba(110,231,255,.5)}
+.act.primary{background:linear-gradient(135deg,rgba(182,155,255,.28),rgba(110,231,255,.18));border-color:rgba(182,155,255,.6);font-weight:600}
+.act.gold{background:rgba(243,199,133,.14);border-color:rgba(243,199,133,.42);color:var(--gold)}
+.act.danger{background:rgba(255,122,138,.12);border-color:rgba(255,122,138,.38);color:var(--coral)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px}
+.seg button{padding:7px 0;border-radius:8px;border:1px solid var(--line2);background:rgba(255,255,255,.025);color:var(--muted);font:11px var(--mono);cursor:pointer}
+.seg button.on{border-color:rgba(182,155,255,.6);background:rgba(182,155,255,.15);color:var(--violet)}
+.hint{font-size:11px;line-height:1.7;color:var(--muted);margin:8px 0 0}
+.hint strong{color:var(--ink2);font-weight:600}
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.stat{padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line2)}
+.stat .k{font:9.5px var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.stat .v{font:20px/1.25 var(--mono);margin-top:3px}
+.stat .v.gold{color:var(--gold)}.stat .v.cyan{color:var(--cyan)}.stat .v.mint{color:var(--mint)}.stat .v.coral{color:var(--coral)}
+.stage-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line2)}
+.lv-pill{font:11px var(--mono);letter-spacing:.1em;padding:4px 10px;border-radius:20px;background:rgba(182,155,255,.16);border:1px solid rgba(182,155,255,.45);color:var(--violet)}
+.stage-top small{margin-left:auto;color:var(--muted);font:10.5px var(--mono)}
+.stage-wrap{position:relative;background:#060b18;line-height:0}
+#env{display:block;width:100%;height:auto;aspect-ratio:600/420}
+#modeTag{position:absolute;left:12px;top:12px;font:10px var(--mono);letter-spacing:.1em;padding:5px 10px;border-radius:7px;background:rgba(8,16,34,.86);border:1px solid rgba(182,155,255,.45);color:var(--violet);line-height:1.4}
+#decision{position:absolute;right:12px;top:12px;font:10px var(--mono);padding:5px 10px;border-radius:7px;background:rgba(8,16,34,.86);border:1px solid var(--line);color:var(--cyan);line-height:1.4}
+.stage-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--line2);font:10.5px var(--mono);color:var(--muted)}
+.legend{display:flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;border:1px solid rgba(255,255,255,.25)}
+canvas.plot{display:block;width:100%;height:auto;border-radius:8px;background:rgba(4,9,20,.65);border:1px solid var(--line2)}
+.q-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;font:10px var(--mono)}
+.q-row span{width:76px;color:var(--ink2);flex:none}
+.q-bar{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}
+.q-bar i{display:block;height:100%;border-radius:5px;transition:width .12s}
+.q-row b{width:42px;text-align:right;color:var(--ink)}
+.cmp{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+.cmp th,.cmp td{padding:6px 5px;border-bottom:1px solid var(--line2);text-align:left}
+.cmp th{font:9.5px var(--mono);color:var(--muted);letter-spacing:.08em}
+.cmp .win{color:var(--mint);font-weight:600}
+.bottom{position:relative;z-index:1;max-width:1680px;margin:0 auto;padding:0 22px 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bottom .card-b{font-size:12px;line-height:1.85;color:var(--ink2)}
+.bottom h3{margin:0 0 8px;font-size:14px;color:var(--ink)}
+.bottom ul{margin:6px 0 0;padding-left:18px}
+.bottom li{margin-bottom:4px}
+.bottom strong{color:var(--cyan);font-weight:600}
+@media(max-width:1200px){.arena{grid-template-columns:1fr}.bottom{grid-template-columns:1fr}}
+@media(max-width:640px){.arena{padding:12px}.topbar{padding:12px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#b69bff" stroke-width="1.6"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2"/><circle cx="9" cy="9" r="1.6" fill="#6ee7ff" stroke="none"/><circle cx="15" cy="9" r="1.6" fill="#6ee7ff" stroke="none"/><circle cx="12" cy="16" r="1.6" fill="#f3c785" stroke="none"/><path d="M9 9l3 7 3-7M9 9h6" stroke="#b69bff"/></svg>
+    </span>
+    <span><h1>训练室 · 让 AI 自己学会避开陷阱</h1><small>DEEP Q-LEARNING / PERCEPTION LAB</small></span>
+  </a>
+  <nav class="nav-links">
+    <a href="index.html">首页</a>
+    <a href="homework1.html">卷壹</a>
+    <a href="homework2.html">卷贰</a>
+    <a href="homework3.html">卷叁 · 论述</a>
+    <a href="arena.html">⚡ 实验场</a>
+    <a href="learn.html" class="active">🧠 训练室</a>
+  </nav>
+</header>
+
+<main class="arena">
+  <!-- 左：训练控制 -->
+  <aside>
+    <div class="card">
+      <div class="card-h"><b>训练控制</b><span>TRAIN</span></div>
+      <div class="card-b">
+        <button class="act primary" id="trainBtn">▶ 开始训练</button>
+        <div class="seg" id="speedSeg">
+          <button data-sp="1" class="on">×1</button>
+          <button data-sp="5">×5</button>
+          <button data-sp="20">×20</button>
+        </div>
+        <button class="act gold" id="fastBtn">⏩ 快进 200 回合</button>
+        <button class="act" id="evalBtn">👁 切换评估模式（ε=0）</button>
+        <button class="act" id="cmpBtn">⇄ 随机策略 vs 已训练</button>
+        <button class="act danger" id="resetBtn">↺ 重置大脑</button>
+        <p class="hint">大脑是 <strong>36→32→24→6</strong> 的多层感知机，约 2,100 个参数在浏览器里<strong>真实反向传播更新</strong>。没有云端、没有预训练权重。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><b>权重存档</b><span>LOCAL</span></div>
+      <div class="card-b">
+        <button class="act" id="saveBtn">💾 保存当前大脑</button>
+        <button class="act" id="loadBtn">📂 读取已存大脑</button>
+        <p class="hint" id="saveInfo">权重保存在本机浏览器 localStorage，刷新后仍可读取。</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 中：智能体实时表现 -->
+  <section class="card">
+    <div class="stage-top">
+      <span class="lv-pill" id="epPill">EPISODE 0</span>
+      <span style="font-size:13px;font-weight:600">智能体现场决策</span>
+      <small id="stepInfo">STEP 0 / 90 · ε 1.00</small>
+    </div>
+    <div class="stage-wrap">
+      <canvas id="env" width="600" height="420"></canvas>
+      <div id="modeTag">RANDOM · 尚未训练</div>
+      <div id="decision">状态：等待启动</div>
+    </div>
+    <div class="stage-foot">
+      <span class="legend"><i style="background:#6ee7ff"></i>透明玻璃</span>
+      <span class="legend"><i style="background:#2a2338"></i>深色地毯</span>
+      <span class="legend"><i style="background:#c2d0ee"></i>镜面</span>
+      <span class="legend"><i style="background:#b69bff"></i>线缆</span>
+      <span class="legend"><i style="background:#5de0d0"></i>防撞贴</span>
+      <span class="legend"><i style="background:#f3c785"></i>安全标</span>
+      <span style="margin-left:auto" id="lastRwd">last reward --</span>
+    </div>
+  </section>
+
+  <!-- 右：成长可视化 -->
+  <aside>
+    <div class="card">
+      <div class="card-h"><b>成长指标</b><span>METRICS</span></div>
+      <div class="card-b">
+        <div class="stat-row">
+          <div class="stat"><div class="k">EPISODES</div><div class="v cyan" id="mEp">0</div></div>
+          <div class="stat"><div class="k">AVG REWARD</div><div class="v gold" id="mAvg">--</div></div>
+          <div class="stat"><div class="k">COLLISION</div><div class="v coral" id="mHit">--</div></div>
+          <div class="stat"><div class="k">EPSILON</div><div class="v mint" id="mEps">1.00</div></div>
+        </div>
+        <canvas class="plot" id="curve" width="560" height="210"></canvas>
+        <p class="hint" style="margin-top:6px">青线＝近 20 回合平均总奖励，珊瑚线＝碰撞率。奖励由负转正、碰撞率下降，就是它真的学会了。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><b>动作 Q 值</b><span>POLICY</span></div>
+      <div class="card-b" id="qBars"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><b>神经网络权重</b><span>W1 · 36×32</span></div>
+      <div class="card-b">
+        <canvas class="plot" id="weights" width="560" height="130"></canvas>
+        <p class="hint" style="margin-top:6px">青＝正权重，珊瑚＝负权重。训练中颜色分布会随梯度持续变化。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><b>同图对照</b><span>ABLATION</span></div>
+      <div class="card-b" id="cmpBox" style="font-size:11px;color:var(--muted)">点击「随机策略 vs 已训练」，用同一张陷阱图跑两种大脑，看差距。</div>
+    </div>
+  </aside>
+</main>
+
+<div class="bottom">
+  <div class="card">
+    <div class="card-h"><b>这不是动画，是真的在训练</b><span>ARCHITECTURE</span></div>
+    <div class="card-b">
+      <ul>
+        <li><strong>网络</strong>：36 维传感器观测 → 32 tanh → 24 tanh → 6 个动作输出；纯 JS 手写前向与反向传播。</li>
+        <li><strong>算法</strong>：DQN + 经验回放（容量 4,000）+ 目标网络软更新 + Adam 优化 + Huber 损失 + ε-greedy 探索衰减。</li>
+        <li><strong>观测</strong>：前方、左、右三个方向各 1~2 格的射线回波类型（清晰 / 玻璃穿透异常 / 丢波 / 杂波 / 实体）、目标方位与距离，共 36 维。</li>
+        <li><strong>动作</strong>：前进、左转、右转、贴防撞贴、贴安全标、后退；贴对标签会得到正奖励并改变后续射线物理。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><b>事实边界</b><span>HONESTY</span></div>
+    <div class="card-b">
+      <p style="margin:0 0 8px">这是<strong>强化学习决策网络</strong>，不是 YOLO 那种视觉目标检测模型，也不是云端大模型。输入是结构化的传感器特征而非原始像素，规模约 2,100 个参数，训练结果受随机种子与设备速度影响。</p>
+      <p style="margin:0">它演示的是：在传感器会被欺骗的环境里，智能体如何靠<strong>奖励反馈</strong>自发学会「检测到穿透异常 → 贴防撞贴」「检测到丢波 → 贴安全标」这类修复策略，而不是靠人写死规则。这正是作业「验证/评估 AI 应用」里最值得追问的一层。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   训练室 · 浏览器内真实 DQN（手写反向传播 + Adam + 经验回放）
+   ============================================================ */
+(function(){
+'use strict';
+var GW=20,GH=14,CELL=30,CW=GW*CELL,CH=GH*CELL;
+var envC=document.getElementById('env'),ectx=envC.getContext('2d');
+var curveC=document.getElementById('curve'),cctx=curveC.getContext('2d');
+var wC=document.getElementById('weights'),wctx=wC.getContext('2d');
+var M={NORMAL:0,GLASS:1,CARPET:2,MIRROR:3,CABLE:4};
+var ACT=['前进','左转','右转','防撞贴','安全标','后退'];
+var DIR=[[0,-1],[1,0],[0,1],[-1,0]];
+function el(id){return document.getElementById(id);}
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function DQN(){}
+
+/* ---------- 真实多层感知机 + Adam + 反向传播 ---------- */
+var I=36,H1=32,H2=24,O=6;
+var P={};
+function zeros(n){return new Float32Array(n);}
+function initParams(){
+  P={W1:zeros(I*H1),b1:zeros(H1),W2:zeros(H1*H2),b2:zeros(H2),W3:zeros(H2*O),b3:zeros(O),
+     mW1:zeros(I*H1),vW1:zeros(I*H1),mW2:zeros(H1*H2),vW2:zeros(H1*H2),mW3:zeros(H2*O),vW3:zeros(H2*O),
+     mb1:zeros(H1),vb1:zeros(H1),mb2:zeros(H2),vb2:zeros(H2),mb3:zeros(O),vb3:zeros(O),t:0};
+  function he(arr,fan){for(var i=0;i<arr.length;i++)arr[i]=(Math.random()*2-1)*Math.sqrt(2/fan);}
+  he(P.W1,I);he(P.W2,H1);he(P.W3,H2);
+  copyTarget();
+}
+var T={};
+function copyTarget(){T.W1=new Float32Array(P.W1);T.b1=new Float32Array(P.b1);T.W2=new Float32Array(P.W2);T.b2=new Float32Array(P.b2);T.W3=new Float32Array(P.W3);T.b3=new Float32Array(P.b3);}
+function softTarget(tau){
+  for(var k in T){var s=P[k],d=T[k];for(var i=0;i<d.length;i++)d[i]+=tau*(s[i]-d[i]);}
+}
+function forward(x,W1,b1,W2,b2,W3,b3){
+  var z1=new Float32Array(H1),a1=new Float32Array(H1),z2=new Float32Array(H2),a2=new Float32Array(H2),q=new Float32Array(O);
+  for(var j=0;j<H1;j++){var s=b1[j];for(var i=0;i<I;i++)s+=x[i]*W1[j*I+i];z1[j]=s;a1[j]=Math.tanh(s);}
+  for(var j=0;j<H2;j++){var s=b2[j];for(var i=0;i<H1;i++)s+=a1[i]*W2[j*H1+i];z2[j]=s;a2[j]=Math.tanh(s);}
+  for(var j=0;j<O;j++){var s=b3[j];for(var i=0;i<H2;i++)s+=a2[i]*W3[j*H2+i];q[j]=s;}
+  return {z1:z1,a1:a1,z2:z2,a2:a2,q:q};
+}
+function adam(name,g,idx,lr){
+  var m=P['m'+name],v=P['v'+name],p=P[name];
+  m[idx]=0.9*m[idx]+0.1*g;
+  v[idx]=0.999*v[idx]+0.001*g*g;
+  var mh=m[idx]/(1-Math.pow(0.9,P.t)),vh=v[idx]/(1-Math.pow(0.999,P.t));
+  p[idx]-=lr*(mh/(Math.sqrt(vh)+1e-8)+0.0005*p[idx]);
+}
+function trainBatch(batch,lr){
+  if(!batch.length)return;
+  var gW1=zeros(I*H1),gb1=zeros(H1),gW2=zeros(H1*H2),gb2=zeros(H2),gW3=zeros(H2*O),gb3=zeros(O);
+  for(var b=0;b<batch.length;b++){
+    var e=batch[b],f=forward(e.s,P.W1,P.b1,P.W2,P.b2,P.W3,P.b3);
+    var tq=forward(e.s2,T.W1,T.b1,T.W2,T.b2,T.W3,T.b3).q;
+    var target=clamp(e.r+(e.done?0:GAMMA*Math.max.apply(null,tq)),-15,25);
+    var diff=f.q[e.a]-target;
+    /* Huber 梯度 */
+    var dq=clamp(diff,-1,1)/batch.length;
+    var d3=zeros(O);d3[e.a]=dq;
+    var d2=zeros(H2),d1=zeros(H1);
+    for(var j=0;j<O;j++){
+      gb3[j]+=d3[j];
+      for(var i=0;i<H2;i++){gW3[j*H2+i]+=d3[j]*f.a2[i];d2[i]+=d3[j]*P.W3[j*H2+i];}
+    }
+    for(var j=0;j<H2;j++){
+      var dz2=d2[j]*(1-f.z2[j]*f.z2[j]);gb2[j]+=dz2;
+      for(var i=0;i<H1;i++){gW2[j*H1+i]+=dz2*f.a1[i];d1[i]+=dz2*P.W2[j*H1+i];}
+    }
+    for(var j=0;j<H1;j++){
+      var dz1=d1[j]*(1-f.z1[j]*f.z1[j]);gb1[j]+=dz1;
+      for(var i=0;i<I;i++)gW1[j*I+i]+=dz1*e.s[i];
+    }
+  }
+  P.t++;
+  for(var i=0;i<gW1.length;i++)adam('W1',gW1[i],i,lr);
+  for(var i=0;i<gW2.length;i++)adam('W2',gW2[i],i,lr);
+  for(var i=0;i<gW3.length;i++)adam('W3',gW3[i],i,lr);
+  for(var i=0;i<gb1.length;i++)adam('b1',gb1[i],i,lr);
+  for(var i=0;i<gb2.length;i++)adam('b2',gb2[i],i,lr);
+  for(var i=0;i<gb3.length;i++)adam('b3',gb3[i],i,lr);
+  softTarget(0.005);
+}
+
+/* ---------- 环境：与实验场同源的传感器欺骗物理 ---------- */
+var GAMMA=0.80,EPS=1.0,EPS_MIN=0.25,EPS_DECAY=0.998,LR=0.0004;
+var REPLAY=[],RMAX=6000,BS=24,TRADEOFF=4,stepCounter=0;
+var ep=0,step=0,epR=0,epHit=0,lastF=null,running=false,evalMode=false,speed=1;
+var hist=[],map=[],tag=[],robot={x:2,y:11,d:0},goal={x:15,y:4},MAXSTEP=90;
+var cmpResult=null;
+
+var mapVariant=0;
+function genMap(){
+  map=[];tag=[];
+  for(var y=0;y<GH;y++){
+    map[y]=[];tag[y]=[];
+    for(var x=0;x<GW;x++){map[y][x]=M.NORMAL;tag[y][x]=0;}
+  }
+  /* 固定教学地图：玻璃墙、地毯带、镜面柱、线缆段 */
+  for(var y=2;y<11;y++)if(y!==6)map[y][7]=M.GLASS;
+  for(var x=3;x<11;x++)if(x!==6)map[8][x]=M.CARPET;
+  for(var y=2;y<7;y++)map[y][11]=M.MIRROR;
+  for(var x=12;x<17;x++)if(x!==14)map[9][x]=M.CABLE;
+  /* 保证起点终点干净 */
+  for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){
+    map[robot.y+dy]&&(map[robot.y+dy][robot.x+dx]=M.NORMAL);
+    map[goal.y+dy]&&(map[goal.y+dy][goal.x+dx]=M.NORMAL);
+  }
+}
+function inb(x,y){return x>=0&&x<GW&&y>=0&&y<GH;}
+/* 传感器对单格的读数类型：0清晰 1玻璃穿透异常 2地毯丢波 3镜面杂波 4实体阻挡 */
+function cellType(x,y){
+  if(!inb(x,y))return 4;
+  var m=map[y][x],t=tag[y][x];
+  if(t===1)return 4;                  /* 贴了防撞贴 → 玻璃变得可见，当作实体 */
+  if(m===M.GLASS)return 1;            /* 穿透异常 */
+  if(m===M.CARPET&&t!==2)return 2;    /* 丢波 */
+  if(m===M.MIRROR&&t!==2)return 3;    /* 杂波 */
+  return 0;                           /* 清晰（线缆对雷达隐形） */
+}
+function observe(){
+  var s=new Float32Array(I);
+  var dirs=[robot.d,(robot.d+3)%4,(robot.d+1)%4];
+  for(var k=0;k<3;k++)for(var d=1;d<=2;d++){
+    var x=robot.x+DIR[dirs[k]][0]*d,y=robot.y+DIR[dirs[k]][1]*d;
+    s[(k*2+(d-1))*5+cellType(x,y)]=1; /* 0..29: 三方向 × 两格 × 五类 */
+  }
+  var dx=goal.x-robot.x,dy=goal.y-robot.y;
+  var f=DIR[robot.d],rt=DIR[(robot.d+1)%4];
+  var dot=dx*f[0]+dy*f[1],cross=dx*rt[0]+dy*rt[1];
+  s[30]=dot>0?1:0;s[31]=dot<0?1:0;s[32]=cross>0?1:0;s[33]=cross<0?1:0;
+  s[34]=Math.min(1,Math.hypot(dx,dy)/24);
+  s[35]=1; /* 常量偏置项 */
+  return s;
+}
+function resetEpisode(){
+  robot={x:2,y:11,d:1};step=0;epR=0;epHit=0;
+  mapVariant++;genMap();
+  return observe();
+}
+function stepEnv(a){
+  step++;
+  var oldD=Math.hypot(goal.x-robot.x,goal.y-robot.y),hitDelta=0;
+  var r=-0.02,done=false,info='';
+  var fx=robot.x+DIR[robot.d][0],fy=robot.y+DIR[robot.d][1];
+  if(a===0){ /* 前进 */
+    if(!inb(fx,fy)){r-=6;epHit++;hitDelta++;info='撞墙';}
+    else if(tag[fy][fx]===1){r-=6;epHit++;hitDelta++;info='撞上实体玻璃';}
+    else{
+      var m=map[fy][fx],t=tag[fy][fx];
+      if(m===M.CABLE){r-=12;epHit++;hitDelta++;done=true;info='线缆缠绕 · 终止';}
+      else if(m===M.GLASS&&t!==1){r-=6;epHit++;hitDelta++;info='撞上未贴标玻璃';}
+      else if(m===M.CARPET&&t!==2){r-=4;epHit++;hitDelta++;info='地毯丢波误停';}
+      else if(m===M.MIRROR&&t!==2){r-=1.5;info='镜面杂波绕行';}
+      else{robot.x=fx;robot.y=fy;info='前进';}
+    }
+  }else if(a===1){robot.d=(robot.d+3)%4;info='左转';}
+  else if(a===2){robot.d=(robot.d+1)%4;info='右转';}
+  else if(a===3){ /* 贴防撞贴 */
+    if(inb(fx,fy)&&map[fy][fx]===M.GLASS&&tag[fy][fx]===0){tag[fy][fx]=1;r+=10;info='✓ 贴对防撞贴';}
+    else{r-=0.5;info='贴错防撞贴';}
+  }else if(a===4){ /* 贴安全标 */
+    if(inb(fx,fy)&&(map[fy][fx]===M.CARPET||map[fy][fx]===M.MIRROR)&&tag[fy][fx]===0){tag[fy][fx]=2;r+=10;info='✓ 贴对安全标';}
+    else{r-=0.5;info='贴错安全标';}
+  }else if(a===5){ /* 后退 */
+    var bx=robot.x-DIR[robot.d][0],by=robot.y-DIR[robot.d][1];
+    if(inb(bx,by)&&tag[by][bx]!==1&&map[by][bx]!==M.CABLE){robot.x=bx;robot.y=by;info='后退';}
+    else{r-=1;info='后退受阻';}
+  }
+  if(!done){
+    var newD=Math.hypot(goal.x-robot.x,goal.y-robot.y);
+    r+=0.25*(oldD-newD);
+  }
+  if(robot.x===goal.x&&robot.y===goal.y){r+=40;done=true;info='★ 到达目标';}
+  if(step>=MAXSTEP)done=true;
+  epR+=r;
+  return {r:r,done:done,info:info,hit:hitDelta};
+}
+/* ---------- 单步训练 / 评估 ---------- */
+var curS=null,curActs=null,curInfo='',lastA=-1,lastR=0;
+function chooseAction(s,eps){
+  if(Math.random()<eps)return ri(0,O-1);
+  var q=forward(s,P.W1,P.b1,P.W2,P.b2,P.W3,P.b3).q;
+  var best=0;for(var i=1;i<O;i++)if(q[i]>q[best])best=i;
+  return best;
+}
+function doStep(learn){
+  var s=curS;
+  var eps=evalMode?0:EPS;
+  var a=chooseAction(s,eps);
+  var res=stepEnv(a);
+  var s2=observe();
+  if(learn&&!evalMode){
+    REPLAY.push({s:s,a:a,r:res.r,s2:s2,done:res.done});
+    if(REPLAY.length>RMAX)REPLAY.shift();
+    stepCounter++;
+    if(stepCounter%TRADEOFF===0&&REPLAY.length>=BS){
+      var batch=[];
+      for(var k=0;k<BS;k++)batch.push(REPLAY[ri(0,REPLAY.length-1)]);
+      trainBatch(batch,LR*Math.pow(0.85,Math.floor(ep/150)));
+    }
+  }
+  lastA=a;lastR=res.r;curInfo=res.info;curS=s2;
+  curActs=forward(s2,P.W1,P.b1,P.W2,P.b2,P.W3,P.b3).q;
+  if(res.done){
+    ep++;
+    hist.push({r:epR,hit:epHit,eps:EPS});
+    if(hist.length>400)hist.shift();
+    EPS=Math.max(EPS_MIN,EPS*EPS_DECAY);
+    curS=resetEpisode();
+    updateMetrics();
+  }
+  return res;
+}
+function fastForward(n){
+  var wasRunning=running;running=false;
+  for(var e=0;e<n;e++){
+    curS=resetEpisode();
+    for(var k=0;k<MAXSTEP;k++){
+      var s=curS,a=chooseAction(s,EPS),r=stepEnv(a),s2=observe();
+      REPLAY.push({s:s,a:a,r:r.r,s2:s2,done:r.done});
+      if(REPLAY.length>RMAX)REPLAY.shift();
+      stepCounter++;
+      if(stepCounter%TRADEOFF===0&&REPLAY.length>=BS){
+        var batch=[];for(var b=0;b<BS;b++)batch.push(REPLAY[ri(0,REPLAY.length-1)]);
+        trainBatch(batch,LR*Math.pow(0.85,Math.floor(ep/150)));
+      }
+      curS=s2;
+      if(r.done)break;
+    }
+    ep++;
+    hist.push({r:epR,hit:epHit,eps:EPS});
+    EPS=Math.max(EPS_MIN,EPS*EPS_DECAY);
+  }
+  if(hist.length>400)hist.splice(0,hist.length-400);
+  curS=resetEpisode();
+  curActs=forward(curS,P.W1,P.b1,P.W2,P.b2,P.W3,P.b3).q;
+  updateMetrics();drawAll();
+  toast('已快进 '+n+' 回合 · 累计 '+ep+' 回合');
+  running=wasRunning;
+}
+var toastUntil=0;
+function toast(msg){
+  toastUntil=Date.now()+2200;
+  el('modeTag').textContent=msg;
+}
+
+/* ---------- 渲染 ---------- */
+function drawEnv(){
+  ectx.clearRect(0,0,CW,CH);
+  ectx.fillStyle='#0a1428';ectx.fillRect(0,0,CW,CH);
+  ectx.strokeStyle='rgba(110,160,225,.10)';ectx.lineWidth=1;
+  ectx.beginPath();
+  for(var x=0;x<=GW;x++){ectx.moveTo(x*CELL+.5,0);ectx.lineTo(x*CELL+.5,CH);}
+  for(var y=0;y<=GH;y++){ectx.moveTo(0,y*CELL+.5);ectx.lineTo(CW,y*CELL+.5);}
+  ectx.stroke();
+  for(var y=0;y<GH;y++)for(var x=0;x<GW;x++){
+    var m=map[y][x],t=tag[y][x],px=x*CELL,py=y*CELL;
+    if(m===M.GLASS){ectx.fillStyle='rgba(110,231,255,.13)';ectx.fillRect(px,py,CELL,CELL);ectx.strokeStyle='rgba(110,231,255,.5)';ectx.beginPath();ectx.moveTo(px+3,py+CELL-3);ectx.lineTo(px+CELL-3,py+3);ectx.stroke();}
+    else if(m===M.CARPET){ectx.fillStyle='rgba(35,27,58,.95)';ectx.fillRect(px,py,CELL,CELL);}
+    else if(m===M.MIRROR){ectx.fillStyle='rgba(194,208,238,.32)';ectx.fillRect(px,py,CELL,CELL);}
+    else if(m===M.CABLE){ectx.fillStyle='rgba(182,155,255,.2)';ectx.fillRect(px,py,CELL,CELL);ectx.strokeStyle='#b69bff';ectx.lineWidth=2;ectx.beginPath();ectx.moveTo(px+3,py+18);ectx.bezierCurveTo(px+10,py+4,px+20,py+26,px+27,py+10);ectx.stroke();}
+    if(t===1){ectx.strokeStyle='#5de0d0';ectx.lineWidth=1.8;ectx.setLineDash([4,3]);ectx.strokeRect(px+2,py+2,CELL-4,CELL-4);ectx.setLineDash([]);ectx.fillStyle='#5de0d0';ectx.font='11px monospace';ectx.fillText('⊘',px+10,py+20);}
+    else if(t===2){ectx.strokeStyle='#f3c785';ectx.lineWidth=1.5;ectx.strokeRect(px+3,py+3,CELL-6,CELL-6);ectx.fillStyle='#f3c785';ectx.font='11px monospace';ectx.fillText('✓',px+10,py+20);}
+  }
+  /* 目标 */
+  var gx=goal.x*CELL+CELL/2,gy=goal.y*CELL+CELL/2;
+  ectx.fillStyle='rgba(243,199,133,.16)';ectx.beginPath();ectx.arc(gx,gy,15,0,6.28);ectx.fill();
+  ectx.strokeStyle='#f3c785';ectx.lineWidth=2;ectx.beginPath();ectx.arc(gx,gy,11,0,6.28);ectx.stroke();
+  ectx.fillStyle='#f3c785';ectx.font='12px sans-serif';ectx.textAlign='center';ectx.fillText('★',gx,gy+4);ectx.textAlign='left';
+  /* 三条射线（前/左/右各2格） */
+  var dirs=[robot.d,(robot.d+3)%4,(robot.d+1)%4];
+  var cols=['#6ee7ff','rgba(243,199,133,.65)','rgba(182,155,255,.7)','rgba(255,122,138,.8)','rgba(110,231,255,.4)'];
+  var bx=robot.x*CELL+CELL/2,by=robot.y*CELL+CELL/2;
+  for(var k=0;k<3;k++)for(var d=1;d<=2;d++){
+    var rx=robot.x+DIR[dirs[k]][0]*d,ry=robot.y+DIR[dirs[k]][1]*d;
+    if(!inb(rx,ry))continue;
+    var tp=cellType(rx,ry);
+    ectx.strokeStyle=cols[tp];ectx.lineWidth=k===0?2:1.2;
+    ectx.globalAlpha=d===1?0.85:0.4;
+    ectx.beginPath();ectx.moveTo(bx,by);ectx.lineTo(rx*CELL+CELL/2,ry*CELL+CELL/2);ectx.stroke();
+  }
+  ectx.globalAlpha=1;
+  /* 机器人 */
+  ectx.save();ectx.translate(bx,by);ectx.rotate(robot.d*Math.PI/2);
+  ectx.fillStyle='#1b2b4d';ectx.strokeStyle='#6ee7ff';ectx.lineWidth=2;
+  ectx.beginPath();ectx.arc(0,0,10,0,6.28);ectx.fill();ectx.stroke();
+  ectx.fillStyle='#f3c785';ectx.beginPath();ectx.moveTo(11,0);ectx.lineTo(4,-4);ectx.lineTo(4,4);ectx.closePath();ectx.fill();
+  ectx.restore();
+  /* 状态文字 */
+  if(Date.now()>toastUntil)el('modeTag').textContent=evalMode?'EVALUATION · ε=0':(running?'TRAINING · ε='+EPS.toFixed(2):'PAUSED · ε='+EPS.toFixed(2));
+  el('decision').textContent='动作：'+(lastA>=0?ACT[lastA]:'--')+' · '+(curInfo||'等待启动')+' · r='+lastR.toFixed(2);
+  el('epPill').textContent='EPISODE '+ep;
+  el('stepInfo').textContent='STEP '+step+' / '+MAXSTEP+' · ε '+EPS.toFixed(2);
+  el('lastRwd').textContent='last reward '+(epR>=0?'+':'')+epR.toFixed(1);
+}
+function drawCurve(){
+  var w=curveC.width,h=curveC.height;
+  cctx.clearRect(0,0,w,h);
+  cctx.strokeStyle='rgba(122,168,230,.14)';cctx.lineWidth=1;
+  for(var i=1;i<4;i++){cctx.beginPath();cctx.moveTo(0,h*i/4);cctx.lineTo(w,h*i/4);cctx.stroke();}
+  if(hist.length<2)return;
+  var N=Math.min(140,hist.length),start=hist.length-N;
+  var rMax=-1e9,rMin=1e9;
+  for(var i=start;i<hist.length;i++){
+    var avg=0,c=0;
+    for(var j=Math.max(start,i-19);j<=i;j++){avg+=hist[j].r;c++;}
+    avg/=c;rMax=Math.max(rMax,avg);rMin=Math.min(rMin,avg);
+  }
+  rMax=Math.max(rMax,1);rMin=Math.min(rMin,-1);
+  var pad=8,span=rMax-rMin;
+  function py(v){return h-pad-((v-rMin)/span)*(h-pad*2);}
+  /* 碰撞率（珊瑚面积） */
+  cctx.beginPath();
+  for(var i=start;i<hist.length;i++){
+    var x=(i-start)/(N-1)*w,hr=0,c=0;
+    for(var j=Math.max(start,i-19);j<=i;j++){hr+=hist[j].hit;c++;}
+    var y=h-pad-(hr/c)/5*(h-pad*2);
+    if(i===start)cctx.moveTo(x,y);else cctx.lineTo(x,y);
+  }
+  cctx.strokeStyle='rgba(255,122,138,.85)';cctx.lineWidth=1.6;cctx.stroke();
+  /* 平均奖励（青） */
+  cctx.beginPath();
+  for(var i=start;i<hist.length;i++){
+    var x=(i-start)/(N-1)*w,avg=0,c=0;
+    for(var j=Math.max(start,i-19);j<=i;j++){avg+=hist[j].r;c++;}
+    var y=py(avg/c);
+    if(i===start)cctx.moveTo(x,y);else cctx.lineTo(x,y);
+  }
+  cctx.strokeStyle='#6ee7ff';cctx.lineWidth=2.2;cctx.stroke();
+  cctx.fillStyle='#6ee7ff';cctx.font='9px monospace';cctx.fillText('AVG REWARD',6,13);
+  cctx.fillStyle='#ff7a8a';cctx.fillText('COLLISION',84,13);
+}
+function drawQBars(){
+  if(!curActs)return;
+  var mx=-1e9;for(var i=0;i<O;i++)mx=Math.max(mx,curActs[i]);
+  var mn=Math.min(0,Math.min.apply(null,curActs)),span=(mx-mn)||1;
+  el('qBars').innerHTML=ACT.map(function(name,i){
+    var pct=clamp((curActs[i]-mn)/span*100,0,100);
+    var col=i===lastA?'linear-gradient(90deg,#b69bff,#6ee7ff)':(curActs[i]<0?'#ff7a8a':'#5de0d0');
+    return '<div class="q-row"><span>'+name+'</span><div class="q-bar"><i style="width:'+pct.toFixed(0)+'%;background:'+col+'"></i></div><b>'+curActs[i].toFixed(1)+'</b></div>';
+  }).join('');
+}
+function drawWeights(){
+  var w=wC.width,h=wC.height,cw=w/I,ch=h/H1;
+  wctx.clearRect(0,0,w,h);
+  for(var i=0;i<I;i++)for(var j=0;j<H1;j++){
+    var v=P.W1[j*I+i],n=clamp(v/1.2,-1,1);
+    wctx.fillStyle=n>=0?'rgba(110,231,255,'+(0.12+Math.abs(n)*0.88)+')':'rgba(255,122,138,'+(0.12+Math.abs(n)*0.88)+')';
+    wctx.fillRect(i*cw,j*ch,Math.ceil(cw),Math.ceil(ch));
+  }
+}
+function updateMetrics(){
+  el('mEp').textContent=ep;
+  if(!hist.length)return;
+  var n=Math.min(20,hist.length),r=0,hit=0;
+  for(var i=hist.length-n;i<hist.length;i++){r+=hist[i].r;hit+=hist[i].hit;}
+  el('mAvg').textContent=(r/n).toFixed(1);
+  el('mAvg').className='v '+(r/n>=0?'mint':'gold');
+  el('mHit').textContent=(hit/n).toFixed(2);
+  el('mHit').className='v '+(hit/n<1?'mint':'coral');
+  el('mEps').textContent=EPS.toFixed(2);
+}
+function drawAll(){drawEnv();drawCurve();drawQBars();drawWeights();updateMetrics();}
+
+/* ---------- 对照实验 ---------- */
+function runPolicy(useBrain,trials){
+  var total=0,hits=0,wins=0,steps=0;
+  for(var t=0;t<trials;t++){
+    var s=resetEpisode(),done=false,k=0;
+    while(!done&&k<MAXSTEP){
+      var a=useBrain?chooseAction(s,0):ri(0,O-1);
+      var r=stepEnv(a);total+=r.r;hits+=r.hit;s=observe();k++;done=r.done;
+    }
+    steps+=k;if(done&&robot.x===goal.x&&robot.y===goal.y)wins++;
+  }
+  return {r:total/trials,hit:hits/trials,win:Math.round(wins/trials*100),step:Math.round(steps/trials)};
+}
+function runComparison(){
+  var before=(function(){ /* 随机策略基线（不覆盖当前权重） */
+    var backup={};for(var k in P)backup[k]=new Float32Array(P[k]);
+    var bt=P.t;
+    initParams();var res=runPolicy(false,8);
+    for(var k in P)P[k]=backup[k];P.t=bt;copyTarget();
+    return res;
+  })();
+  var trained=runPolicy(true,8);
+  cmpResult={rand:before,brain:trained};
+  el('cmpBox').innerHTML=
+    '<table class="cmp"><tr><th>策略（同图各8次）</th><th>均分</th><th>碰撞</th><th>到达率</th></tr>'+
+    '<tr><td>随机探索</td><td>'+before.r.toFixed(1)+'</td><td>'+before.hit.toFixed(1)+'</td><td>'+before.win+'%</td></tr>'+
+    '<tr><td>训练后大脑</td><td class="'+(trained.r>before.r?'win':'')+'">'+trained.r.toFixed(1)+'</td><td class="'+(trained.hit<before.hit?'win':'')+'">'+trained.hit.toFixed(1)+'</td><td class="'+(trained.win>before.win?'win':'')+'">'+trained.win+'%</td></tr></table>';
+  toast('对照完成 · 已训练大脑均分 '+trained.r.toFixed(1)+' vs 随机 '+before.r.toFixed(1));
+  curS=resetEpisode();drawAll();
+}
+
+/* ---------- 交互 ---------- */
+el('trainBtn').onclick=function(){
+  running=!running;evalMode=false;
+  el('trainBtn').textContent=running?'⏸ 暂停训练':'▶ 开始训练';
+  el('evalBtn').textContent='👁 切换评估模式（ε=0）';
+  drawEnv();
+};
+Array.prototype.forEach.call(el('speedSeg').children,function(b){
+  b.onclick=function(){
+    speed=+b.dataset.sp;
+    Array.prototype.forEach.call(el('speedSeg').children,function(o){o.classList.toggle('on',o===b);});
+  };
+});
+el('fastBtn').onclick=function(){fastForward(200);};
+el('evalBtn').onclick=function(){
+  evalMode=!evalMode;running=false;
+  el('trainBtn').textContent='▶ 开始训练';
+  el('evalBtn').textContent=evalMode?'◉ 退出评估模式':'👁 切换评估模式（ε=0）';
+  toast(evalMode?'评估模式 · 关闭探索，纯看已学策略':'退出评估模式');
+  drawEnv();
+};
+el('cmpBtn').onclick=runComparison;
+el('resetBtn').onclick=function(){
+  initParams();REPLAY=[];hist=[];ep=0;EPS=1.0;running=false;evalMode=false;
+  el('trainBtn').textContent='▶ 开始训练';el('evalBtn').textContent='👁 切换评估模式（ε=0）';
+  curS=resetEpisode();curActs=forward(curS,P.W1,P.b1,P.W2,P.b2,P.W3,P.b3).q;
+  drawAll();toast('大脑已重置 · 从零重新学习');
+};
+el('saveBtn').onclick=function(){
+  try{
+    var pack={W1:Array.from(P.W1),b1:Array.from(P.b1),W2:Array.from(P.W2),b2:Array.from(P.b2),W3:Array.from(P.W3),b3:Array.from(P.b3),ep:ep,eps:EPS,hist:hist.slice(-120)};
+    localStorage.setItem('dqn_brain_v1',JSON.stringify(pack));
+    el('saveInfo').textContent='已保存 · 第 '+ep+' 回合 · 权重约 '+Math.round((I*H1+H1*H2+H2*O)*4/1024)+' KB';
+    toast('大脑权重已保存到本机');
+  }catch(e){el('saveInfo').textContent='保存失败：'+e.message;}
+};
+el('loadBtn').onclick=function(){
+  try{
+    var raw=localStorage.getItem('dqn_brain_v1');if(!raw){toast('尚无存档');return;}
+    var d=JSON.parse(raw);
+    ['W1','b1','W2','b2','W3','b3'].forEach(function(k){P[k]=new Float32Array(d[k]);});
+    ep=d.ep||0;EPS=d.eps||EPS_MIN;hist=d.hist||[];
+    P.t=1;copyTarget();curS=resetEpisode();
+    curActs=forward(curS,P.W1,P.b1,P.W2,P.b2,P.W3,P.b3).q;
+    drawAll();toast('已读取第 '+ep+' 回合的大脑');
+  }catch(e){toast('读取失败');}
+};
+
+/* ---------- 主循环 ---------- */
+initParams();
+curS=resetEpisode();
+curActs=forward(curS,P.W1,P.b1,P.W2,P.b2,P.W3,P.b3).q;
+drawAll();
+function tick(){
+  var steps=running?(speed===1?2:(speed===5?10:40)):0;
+  for(var k=0;k<steps;k++)doStep(true);
+  drawAll();
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
