@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070c1a">
+<meta name="description" content="人工智能概论第三次作业 · 感知边界：扫地机器人实时对抗实验场。逐帧射线投射雷达、传感器欺骗、人机协同接管、置信度求助与连续任务链。">
+<title>感知边界 · 扫地机器人实时对抗实验场 | 徐子祺</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+:root{
+  --bg:#070c1a; --bg2:#0b1326; --panel:rgba(16,27,52,.72); --panel2:rgba(22,36,68,.55);
+  --line:rgba(122,168,230,.22); --line2:rgba(122,168,230,.10);
+  --ink:#e8f1ff; --ink2:#a9bddc; --muted:#7489ae;
+  --cyan:#6ee7ff; --gold:#f3c785; --coral:#ff7a8a; --mint:#5de0d0; --violet:#b69bff;
+  --mono:"JetBrains Mono","Cascadia Code","SF Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+body{
+  min-height:100vh;overflow-x:hidden;
+  background:
+    radial-gradient(1100px 700px at 12% -8%,rgba(72,132,220,.24),transparent 62%),
+    radial-gradient(900px 620px at 92% 6%,rgba(243,141,122,.16),transparent 60%),
+    radial-gradient(800px 800px at 50% 110%,rgba(110,231,255,.10),transparent 62%),
+    var(--bg);
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;
+  background-image:radial-gradient(1px 1px at 12% 24%,rgba(255,255,255,.55),transparent),
+    radial-gradient(1px 1px at 78% 14%,rgba(255,255,255,.45),transparent),
+    radial-gradient(1px 1px at 34% 68%,rgba(255,255,255,.35),transparent),
+    radial-gradient(1px 1px at 88% 76%,rgba(255,255,255,.45),transparent),
+    radial-gradient(1px 1px at 58% 38%,rgba(255,255,255,.30),transparent);
+  background-size:340px 340px,410px 410px,290px 290px,370px 370px,450px 450px;
+}
+.topbar{
+  position:relative;z-index:2;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  padding:14px 26px;border-bottom:1px solid var(--line);
+  background:linear-gradient(90deg,rgba(11,19,38,.92),rgba(11,19,38,.62));
+  backdrop-filter:blur(14px);
+}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand-mark{
+  width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(135deg,rgba(110,231,255,.22),rgba(243,199,133,.18));
+  border:1px solid rgba(110,231,255,.45);box-shadow:0 0 22px rgba(110,231,255,.18);
+}
+.brand-mark svg{width:20px;height:20px}
+.brand h1{font-size:16px;margin:0;letter-spacing:.06em;font-weight:650}
+.brand small{display:block;font:10px/1.4 var(--mono);color:var(--muted);letter-spacing:.16em;margin-top:2px}
+.nav-links{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.nav-links a{
+  text-decoration:none;color:var(--ink2);font-size:12px;padding:6px 12px;border-radius:8px;
+  border:1px solid transparent;transition:.2s;
+}
+.nav-links a:hover{color:var(--cyan);border-color:var(--line);background:rgba(110,231,255,.06)}
+.nav-links a.active{color:var(--cyan);border-color:rgba(110,231,255,.4);background:rgba(110,231,255,.1)}
+.arena{
+  position:relative;z-index:1;max-width:1680px;margin:0 auto;padding:18px 22px 32px;
+  display:grid;grid-template-columns:212px minmax(0,1fr) 278px;gap:16px;align-items:start;
+}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 18px 50px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05);
+  backdrop-filter:blur(14px);overflow:hidden;
+}
+.card-h{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:11px 14px;border-bottom:1px solid var(--line2);
+  font:11px/1.3 var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase;
+}
+.card-h b{color:var(--ink);font-weight:600}
+.card-b{padding:12px 14px}
+/* 左侧工具 */
+.tool-group{margin-bottom:14px}
+.tool-group:last-child{margin-bottom:0}
+.t-label{font:10px/1 var(--mono);letter-spacing:.14em;color:var(--muted);margin:0 0 8px;text-transform:uppercase}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tool{
+  display:flex;align-items:center;gap:7px;padding:8px 8px;border-radius:9px;cursor:pointer;
+  border:1px solid var(--line2);background:rgba(255,255,255,.025);color:var(--ink2);
+  font-size:11.5px;transition:.16s;user-select:none;text-align:left;
+}
+.tool:hover{border-color:var(--line);background:rgba(110,231,255,.06);color:var(--ink)}
+.tool.on{border-color:rgba(110,231,255,.65);background:rgba(110,231,255,.14);color:#fff;box-shadow:0 0 16px rgba(110,231,255,.14)}
+.swatch{width:13px;height:13px;border-radius:4px;flex:none;border:1px solid rgba(255,255,255,.28)}
+.tool.wide{grid-column:1/-1}
+.act{
+  display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:9px 10px;margin-bottom:6px;
+  border-radius:9px;border:1px solid var(--line);background:rgba(110,231,255,.08);color:var(--ink);
+  font-size:12px;cursor:pointer;transition:.16s;font-family:inherit;
+}
+.act:hover{background:rgba(110,231,255,.16);border-color:rgba(110,231,255,.5)}
+.act.primary{background:linear-gradient(135deg,rgba(110,231,255,.24),rgba(182,155,255,.18));border-color:rgba(110,231,255,.55);font-weight:600}
+.act.gold{background:rgba(243,199,133,.14);border-color:rgba(243,199,133,.42);color:var(--gold)}
+.act.danger{background:rgba(255,122,138,.12);border-color:rgba(255,122,138,.38);color:var(--coral)}
+.act.sm{padding:7px;font-size:11px;margin-bottom:0}
+.hint{font-size:11px;line-height:1.65;color:var(--muted);margin:8px 0 0}
+.hint kbd{font:10px var(--mono);color:var(--gold);border:1px solid var(--line);border-radius:4px;padding:1px 4px;background:rgba(255,255,255,.04)}
+/* 中间舞台 */
+.stage-card{position:relative}
+.stage-top{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;border-bottom:1px solid var(--line2);
+}
+.lv-pill{
+  font:11px var(--mono);letter-spacing:.1em;padding:4px 10px;border-radius:20px;
+  background:rgba(243,199,133,.14);border:1px solid rgba(243,199,133,.4);color:var(--gold);
+}
+.lv-name{font-size:13px;font-weight:600}
+.lv-desc{font-size:11px;color:var(--muted);margin-left:auto;max-width:420px;text-align:right}
+.stage-wrap{position:relative;background:#060b18;line-height:0}
+#world{display:block;width:100%;height:auto;aspect-ratio:832/572;cursor:crosshair;touch-action:none}
+#askBox{
+  position:absolute;z-index:5;display:none;left:50%;top:16px;transform:translateX(-50%);
+  min-width:300px;max-width:92%;padding:10px 12px;border-radius:12px;
+  background:rgba(12,22,44,.95);border:1px solid rgba(243,199,133,.6);
+  box-shadow:0 10px 36px rgba(0,0,0,.55),0 0 26px rgba(243,199,133,.14);line-height:1.5;
+}
+#askBox.show{display:block;animation:pop .22s ease}
+@keyframes pop{from{opacity:0;transform:translateX(-50%) translateY(-6px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.ask-t{font-size:12px;color:var(--gold);font-weight:600;margin-bottom:3px}
+.ask-d{font-size:11px;color:var(--ink2);margin-bottom:8px}
+.ask-btns{display:flex;gap:6px}
+.ask-btns button{
+  flex:1;padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:var(--ink);font-size:11px;cursor:pointer;font-family:inherit;
+}
+.ask-btns button:hover{background:rgba(110,231,255,.14);border-color:var(--cyan)}
+#toast{
+  position:absolute;z-index:6;left:50%;bottom:18px;transform:translateX(-50%);
+  padding:7px 14px;border-radius:20px;background:rgba(10,18,36,.92);
+  border:1px solid rgba(110,231,255,.4);color:var(--cyan);font:11px var(--mono);
+  opacity:0;pointer-events:none;transition:opacity .25s;line-height:1.4;white-space:nowrap;
+}
+#toast.show{opacity:1}
+.stage-foot{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 14px;
+  border-top:1px solid var(--line2);font:10.5px var(--mono);color:var(--muted);
+}
+.legend{display:flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;border:1px solid rgba(255,255,255,.25)}
+/* 右侧遥测 */
+.score-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.stat{padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line2)}
+.stat .k{font:9.5px var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.stat .v{font:20px/1.25 var(--mono);color:var(--ink);margin-top:3px}
+.stat .v.gold{color:var(--gold)} .stat .v.cyan{color:var(--cyan)} .stat .v.coral{color:var(--coral)}
+.bar-row{margin-bottom:9px}
+.bar-top{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--muted);margin-bottom:4px}
+.bar-top b{color:var(--ink);font-weight:500}
+.bar{height:6px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:10px;transition:width .2s,background .2s;background:var(--mint)}
+.sensors{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.sen{font:10px var(--mono);padding:6px 8px;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid var(--line2);color:var(--ink2)}
+.sen b{color:var(--cyan);font-weight:600}
+.tasks{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.task-chip{font:10px var(--mono);padding:5px 8px;border-radius:7px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--ink2)}
+.task-chip b{color:var(--gold);font-weight:600}
+.task-chip.done{border-color:rgba(93,224,208,.45);color:var(--mint)}
+#log{
+  height:174px;overflow-y:auto;font:10.5px/1.65 var(--mono);color:var(--ink2);
+  padding:8px 10px;border-radius:9px;background:rgba(4,9,20,.65);border:1px solid var(--line2);
+}
+#log div{margin-bottom:2px;word-break:break-all}
+#log .t{color:var(--muted)}
+#log .ok{color:var(--mint)} #log .warn{color:var(--gold)} #log .err{color:var(--coral)} #log .info{color:var(--cyan)}
+.lv-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px}
+.lv-tab{
+  padding:7px 0;border-radius:8px;border:1px solid var(--line2);background:rgba(255,255,255,.025);
+  color:var(--muted);font:11px var(--mono);cursor:pointer;transition:.16s;text-align:center;
+}
+.lv-tab:hover{border-color:var(--line);color:var(--ink)}
+.lv-tab.on{border-color:rgba(243,199,133,.6);background:rgba(243,199,133,.14);color:var(--gold)}
+.lv-tab.clear::after{content:"✓";display:block;font-size:9px;color:var(--mint);margin-top:1px}
+#board{font:10.5px/1.7 var(--mono);color:var(--ink2)}
+#board .row{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line2);padding:2px 0}
+#board .row b{color:var(--gold)}
+.bottom{
+  position:relative;z-index:1;max-width:1680px;margin:0 auto;padding:0 22px 40px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.bottom .card-b{font-size:12px;line-height:1.85;color:var(--ink2)}
+.bottom h3{margin:0 0 8px;font-size:14px;color:var(--ink)}
+.bottom ul{margin:6px 0 0;padding-left:18px}
+.bottom li{margin-bottom:4px}
+.bottom strong{color:var(--cyan);font-weight:600}
+@media(max-width:1200px){
+  .arena{grid-template-columns:1fr;gap:12px}
+  .tools{grid-template-columns:repeat(4,1fr)}
+  .bottom{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .arena{padding:12px}
+  .tools{grid-template-columns:1fr 1fr}
+  .lv-desc{text-align:left;max-width:none}
+  .topbar{padding:12px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#6ee7ff" stroke-width="1.6"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="#f3c785" stroke="none"/><path d="M12 12 L19 6" stroke="#f3c785"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2" stroke="#6ee7ff" opacity=".7"/></svg>
+    </span>
+    <span><h1>感知边界 · 实时对抗实验场</h1><small>PERCEPTION BOUNDARY / ROBOT ARENA</small></span>
+  </a>
+  <nav class="nav-links">
+    <a href="index.html">首页</a>
+    <a href="homework1.html">卷壹</a>
+    <a href="homework2.html">卷贰</a>
+    <a href="homework3.html">卷叁 · 论述</a>
+    <a href="arena.html" class="active">卷叁 · 实验场</a>
+  </nav>
+</header>
+
+<main class="arena">
+  <!-- 左：工具箱 -->
+  <aside>
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-h"><b>现场布景</b><span>PAINT</span></div>
+      <div class="card-b">
+        <div class="tool-group">
+          <p class="t-label">地面与陷阱 · 左键涂抹</p>
+          <div class="tools" id="paintTools">
+            <div class="tool on" data-tool="erase"><i class="swatch" style="background:#1b2b4d"></i>擦除</div>
+            <div class="tool" data-tool="glass"><i class="swatch" style="background:#6ee7ff"></i>透明玻璃</div>
+            <div class="tool" data-tool="carpet"><i class="swatch" style="background:#2a2338"></i>深色地毯</div>
+            <div class="tool" data-tool="mirror"><i class="swatch" style="background:#c2d0ee"></i>镜面</div>
+            <div class="tool" data-tool="glare"><i class="swatch" style="background:#f3c785"></i>强光斑</div>
+            <div class="tool" data-tool="cable"><i class="swatch" style="background:#b69bff"></i>缠绕线缆</div>
+            <div class="tool" data-tool="block"><i class="swatch" style="background:#ff7a8a"></i>实体障碍</div>
+          </div>
+        </div>
+        <div class="tool-group">
+          <p class="t-label">人工校准 · 帮 AI 认知</p>
+          <div class="tools" id="tagTools">
+            <div class="tool" data-tool="tagGuard"><i class="swatch" style="background:#5de0d0"></i>防撞贴</div>
+            <div class="tool" data-tool="tagSafe"><i class="swatch" style="background:#f3c785"></i>安全标</div>
+          </div>
+        </div>
+        <p class="hint">右键随时擦除。给玻璃贴「防撞贴」，雷达就能看见它；给地毯贴「安全标」，机器人不再误判悬崖。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><b>控制权</b><span>CONTROL</span></div>
+      <div class="card-b">
+        <button class="act primary" id="takeBtn">✋ 手动接管</button>
+        <button class="act" id="viewBtn">◉ 切第一人称</button>
+        <button class="act" id="pauseBtn">⏸ 暂停</button>
+        <button class="act gold" id="restartBtn">↺ 重开本关</button>
+        <button class="act sm" id="soundBtn">🔊 音效：开</button>
+        <p class="hint">接管后用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键驾驶；点「交还 AI」恢复自主。</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 中：实时世界 -->
+  <section class="card stage-card">
+    <div class="stage-top">
+      <span class="lv-pill" id="lvNo">LEVEL 01</span>
+      <span class="lv-name" id="lvName">初识</span>
+      <span class="lv-desc" id="lvDesc">无陷阱基线：看机器人如何感知、规划、连续完成三类任务。</span>
+    </div>
+    <div class="stage-wrap">
+      <canvas id="world" width="832" height="572"></canvas>
+      <div id="askBox">
+        <div class="ask-t" id="askTitle">⚠ 感知置信度不足 · 请求人工裁定</div>
+        <div class="ask-d" id="askDesc">前方回波异常，请确认是否可通行。</div>
+        <div class="ask-btns">
+          <button id="askYes">✔ 确认安全，继续</button>
+          <button id="askNo">✘ 标记危险，绕行</button>
+          <button id="askIgnore">忽略</button>
+        </div>
+      </div>
+      <div id="toast"></div>
+    </div>
+    <div class="stage-foot">
+      <span class="legend"><i style="background:#6ee7ff"></i>激光射线</span>
+      <span class="legend"><i style="background:#5de0d0"></i>碎垃圾</span>
+      <span class="legend"><i style="background:#6ee7ff"></i>书本</span>
+      <span class="legend"><i style="background:#ff8f7a"></i>瓶子</span>
+      <span class="legend"><i style="background:#f3c785"></i>书架 / 桶</span>
+      <span style="margin-left:auto" id="fpsTxt">AUTO · 60Hz</span>
+    </div>
+  </section>
+
+  <!-- 右：遥测台 -->
+  <aside>
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-h"><b>实时遥测</b><span id="modeBadge" style="color:var(--mint)">AUTO</span></div>
+      <div class="card-b">
+        <div class="score-row">
+          <div class="stat"><div class="k">SCORE</div><div class="v gold" id="scoreV">0</div></div>
+          <div class="stat"><div class="k">TIME</div><div class="v cyan" id="timeV">0.0s</div></div>
+          <div class="stat"><div class="k">COMBO</div><div class="v" id="comboV">×1</div></div>
+          <div class="stat"><div class="k">INCIDENT</div><div class="v coral" id="incV">0</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-top"><span>感知置信度</span><b id="confV">100%</b></div>
+          <div class="bar"><i id="confBar" style="width:100%"></i></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-top"><span>本关任务进度</span><b id="progV">0 / 0</b></div>
+          <div class="bar"><i id="progBar" style="width:0%;background:var(--gold)"></i></div>
+        </div>
+        <div class="sensors">
+          <div class="sen">前向 <b id="senDist">--</b> px</div>
+          <div class="sen">穿透 <b id="senPen">0</b></div>
+          <div class="sen">杂波 <b id="senNoise">0</b></div>
+          <div class="sen">丢波 <b id="senLoss">0</b></div>
+        </div>
+        <div class="tasks" id="taskChips"></div>
+        <div class="card-h" style="margin:10px -14px 8px;padding:8px 14px"><b>决策日志</b><span>STREAM</span></div>
+        <div id="log"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-h"><b>关卡</b><span>STAGES</span></div>
+      <div class="card-b">
+        <div class="lv-tabs" id="lvTabs"></div>
+        <div class="hint" id="lvBrief" style="margin-top:0"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><b>本地高分</b><span>RECORDS</span></div>
+      <div class="card-b" id="board"><div class="row"><span>暂无记录</span><span>完成一关即上榜</span></div></div>
+    </div>
+  </aside>
+</main>
+
+<div class="bottom">
+  <div class="card">
+    <div class="card-h"><b>为什么这不是又一个「演示按钮」</b><span>DESIGN</span></div>
+    <div class="card-b">
+      <ul>
+        <li><strong>逐帧射线投射雷达</strong>：每帧 120 条射线真实求交，玻璃穿透、镜面产生假回波、深色地毯丢波、线缆完全不可见——感知错误是<strong>算出来的</strong>，不是脚本演出来的。</li>
+        <li><strong>人工校准可改变物理</strong>：贴「防撞贴」后穿透射线被拦下，贴「安全标」后镜面杂波被抑制，AI 的认知地图真的变了。</li>
+        <li><strong>置信度求助</strong>：机器人不确定时会主动暂停请求裁定，你点确认/绕行会写入它的局部地图。</li>
+        <li><strong>双向接管</strong>：随时 WASD 亲自开，随时交还 AI，直观感受「哪些场景必须人来」。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><b>对应的行业真问题</b><span>VERIFICATION</span></div>
+    <div class="card-b">
+      <p style="margin:0 0 8px">路径规划已基本成熟，扫地机器人至今未被彻底解决的是<strong>传感器欺骗</strong>：透明玻璃被当空气撞上去、深色地板被当悬崖停机、镜面凭空"看到"障碍、线缆缠死滚刷。</p>
+      <p style="margin:0">本实验场把四种失效做成可破坏、可修复的实时机制，并用<strong>碰撞数、误停数、人工介入次数、任务完成时间</strong>量化不同应对策略——这正是「验证/评估 AI 应用」的可复核方法。</p>
+      <ul>
+        <li>评分 = 任务分 + 连击奖励 − 碰撞/误停/缠绕/人工介入罚分</li>
+        <li>成绩保存在本机浏览器，可反复挑战不同关卡与策略</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   感知边界 · 实时对抗实验场
+   纯前端 Canvas 2D + WebAudio，无外部依赖
+   ============================================================ */
+(function(){
+'use strict';
+
+/* ---------- 常量与世界 ---------- */
+var CW=832, CH=572, CELL=26, GW=32, GH=22;
+var canvas=document.getElementById('world');
+var ctx=canvas.getContext('2d');
+var DPR=Math.min(window.devicePixelRatio||1,2);
+canvas.width=CW*DPR; canvas.height=CH*DPR;
+ctx.setTransform(DPR,0,0,DPR,0,0);
+
+var MAT={NORMAL:0,GLASS:1,CARPET:2,MIRROR:3,GLARE:4};
+var TAG={NONE:0,GUARD:1,SAFE:2};
+var MAT_NAME=['普通地面','透明玻璃','深色地毯','镜面','强光斑'];
+
+/* 书架 & 垃圾桶 & 充电座（固定设施） */
+var SHELF={x:1,y:1,w:6,h:2};
+var BIN={x:25,y:1,w:5,h:2};
+var DOCK={x:14,y:20,w:4,h:2};
+var SHELF_DROP={x:4.5,y:3.7};
+var BIN_DROP={x:27.5,y:3.7};
+
+var LEVELS=[
+  {name:'初识',desc:'无陷阱基线：看机器人如何感知、规划、连续完成三类任务。',
+   brief:'第 1 关 · 干净房间。观察激光雷达、A* 规划、机械臂抓取与连续任务链的基本行为。',
+   debris:8,books:1,bottles:1,glass:0,carpet:0,mirror:0,glare:0,cables:0,blocks:0,limit:120},
+  {name:'透明之墙',desc:'玻璃隔断会穿透雷达。试着贴「防撞贴」帮它建立认知。',
+   brief:'第 2 关 · 玻璃陷阱。默认雷达会直接穿过玻璃撞上去；给玻璃刷防撞贴，看穿透射线被拦下。',
+   debris:7,books:1,bottles:1,glass:22,carpet:0,mirror:0,glare:0,cables:0,blocks:0,limit:140},
+  {name:'暗夜镜厅',desc:'深色地毯致回波丢失、镜面制造假障碍，误停与绕远并存。',
+   brief:'第 3 关 · 地毯 + 镜面。地毯让机器人误判悬崖停机，镜面制造不存在的障碍；「安全标」可抑制误判。',
+   debris:7,books:1,bottles:1,glass:8,carpet:18,mirror:12,glare:6,cables:0,blocks:0,limit:160},
+  {name:'线缆迷宫',desc:'雷达看不见线缆，滚刷会被缠死——只能靠你动手剪断。',
+   brief:'第 4 关 · 线缆致命。线缆对雷达完全隐形，压上即卡死；用「擦除」或右键剪断线缆救它。',
+   debris:7,books:1,bottles:1,glass:10,carpet:12,mirror:8,glare:4,cables:14,blocks:8,limit:180},
+  {name:'极限压力',desc:'全陷阱叠加 + 限时，随时扔障碍、贴标签、接管，看谁能全身而退。',
+   brief:'第 5 关 · 全要素压力测试。你可以随时制造新陷阱或伸出援手，目标是零事故完成全部任务。',
+   debris:9,books:2,bottles:2,glass:16,carpet:16,mirror:12,glare:8,cables:10,blocks:12,limit:210}
+];
+
+var grid,block,tag,cable,rubble,items,bot,rays,particles,marks;
+var level=0,tool='erase',manual=false,paused=false,viewMode='orbit';
+var score=0,combo=1,elapsed=0,incidents=0,collisions=0,falseStops=0,tangles=0,humanFixes=0;
+var started=false,finished=false,runId=0;
+var ask=null,toastTimer=null,lastFrame=0,senseAccum=0,replanAccum=0,logLines=[];
+var keys={};
+var audioCtx=null,soundOn=true;
+
+/* ---------- 音效 ---------- */
+function beep(freq,dur,type,vol,slide){
+  if(!soundOn)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||'sine';o.frequency.value=freq;
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,slide),audioCtx.currentTime+dur);
+    g.gain.setValueAtTime(0.0001,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(vol||0.06,audioCtx.currentTime+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur+0.02);
+  }catch(e){}
+}
+var SFX={
+  ping:function(){beep(1180,0.045,'sine',0.018,900);},
+  vacuum:function(){beep(240,0.12,'sawtooth',0.035,90);},
+  grab:function(){beep(520,0.09,'triangle',0.05,760);},
+  done:function(){beep(660,0.11,'sine',0.06,990);setTimeout(function(){beep(990,0.16,'sine',0.055,1320);},110);},
+  hit:function(){beep(150,0.18,'sawtooth',0.09,55);},
+  ask:function(){beep(760,0.12,'triangle',0.055,620);setTimeout(function(){beep(760,0.12,'triangle',0.05,620);},160);},
+  tag:function(){beep(880,0.07,'sine',0.045,1180);}
+};
+
+/* ---------- 工具函数 ---------- */
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function rnd(a,b){return a+Math.random()*(b-a);}
+function ri(a,b){return Math.floor(rnd(a,b+1));}
+function gx(x){return Math.floor(x/CELL);}
+function gy(y){return Math.floor(y/CELL);}
+function cellX(c){return (c+0.5)*CELL;}
+function cellY(r){return (r+0.5)*CELL;}
+function dist(x1,y1,x2,y2){return Math.hypot(x2-x1,y2-y1);}
+function norm(a){while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;}
+function el(id){return document.getElementById(id);}
+function log(msg,cls){
+  var t=(elapsed).toFixed(1)+'s';
+  logLines.push('<div><span class="t">['+t+']</span> <span class="'+(cls||'')+'">'+msg+'</span></div>');
+  if(logLines.length>90)logLines.shift();
+  el('log').innerHTML=logLines.join('');
+  el('log').scrollTop=el('log').scrollHeight;
+}
+function toast(msg){
+  var t=el('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show');},2100);
+}
+function addScore(n){score=Math.max(0,score+n);el('scoreV').textContent=score;}
+
+/* ---------- 关卡生成 ---------- */
+function makeGrid(){
+  grid=[];block=[];tag=[];cable=[];rubble=[];
+  for(var y=0;y<GH;y++){
+    grid[y]=[];block[y]=[];tag[y]=[];cable[y]=[];rubble[y]=[];
+    for(var x=0;x<GW;x++){grid[y][x]=MAT.NORMAL;block[y][x]=0;tag[y][x]=TAG.NONE;cable[y][x]=0;rubble[y][x]=0;}
+  }
+  /* 外墙 + 固定设施 */
+  for(var x=0;x<GW;x++){block[0][x]=1;block[GH-1][x]=1;}
+  for(var y=0;y<GH;y++){block[y][0]=1;block[y][GW-1]=1;}
+  fillRect(SHELF,1);fillRect(BIN,1);fillRect(DOCK,1);
+}
+function fillRect(r,v){
+  for(var y=r.y;y<r.y+r.h;y++)for(var x=r.x;x<r.x+r.w;x++){
+    if(y>=0&&y<GH&&x>=0&&x<GW)block[y][x]=v;
+  }
+}
+function freeCell(minX,maxX,minY,maxY){
+  for(var k=0;k<400;k++){
+    var x=ri(minX,maxX),y=ri(minY,maxY);
+    if(!block[y][x]&&grid[y][x]===MAT.NORMAL&&!cable[y][x]&&dist(cellX(x),cellY(y),bot.x,bot.y)>70)return {x:x,y:y};
+  }
+  return {x:ri(minX,maxX),y:ri(minY,maxY)};
+}
+function paintCells(type,cx,cy,brush){
+  var rad=brush||1;
+  for(var dy=-rad;dy<=rad;dy++)for(var dx=-rad;dx<=rad;dx++){
+    var x=cx+dx,y=cy+dy;
+    if(x<1||x>=GW-1||y<1||y>=GH-1)continue;
+    if(isFacility(x,y))continue;
+    if(type==='erase'){grid[y][x]=MAT.NORMAL;block[y][x]=0;cable[y][x]=0;tag[y][x]=TAG.NONE;}
+    else if(type==='glass'){block[y][x]=0;cable[y][x]=0;grid[y][x]=MAT.GLASS;}
+    else if(type==='carpet'){block[y][x]=0;cable[y][x]=0;grid[y][x]=MAT.CARPET;}
+    else if(type==='mirror'){block[y][x]=0;cable[y][x]=0;grid[y][x]=MAT.MIRROR;}
+    else if(type==='glare'){block[y][x]=0;cable[y][x]=0;grid[y][x]=MAT.GLARE;}
+    else if(type==='cable'){block[y][x]=0;grid[y][x]=MAT.NORMAL;cable[y][x]=1;}
+    else if(type==='block'){grid[y][x]=MAT.NORMAL;cable[y][x]=0;block[y][x]=1;}
+    else if(type==='tagGuard'){tag[y][x]=TAG.GUARD;}
+    else if(type==='tagSafe'){tag[y][x]=TAG.SAFE;}
+  }
+}
+function isFacility(x,y){
+  return (x>=SHELF.x&&x<SHELF.x+SHELF.w&&y>=SHELF.y&&y<SHELF.y+SHELF.h)||
+         (x>=BIN.x&&x<BIN.x+BIN.w&&y>=BIN.y&&y<BIN.y+BIN.h)||
+         (x>=DOCK.x&&x<DOCK.x+DOCK.w&&y>=DOCK.y&&y<DOCK.y+DOCK.h);
+}
+function loadLevel(n){
+  level=clamp(n,0,LEVELS.length-1);
+  var L=LEVELS[level];
+  runId++; started=true;finished=false;paused=false;manual=false;ask=null;
+  score=0;combo=1;elapsed=0;incidents=0;collisions=0;falseStops=0;tangles=0;humanFixes=0;
+  particles=[];rays=[];marks=[];logLines=[];
+  el('askBox').classList.remove('show');
+  el('takeBtn').textContent='✋ 手动接管';
+  el('pauseBtn').textContent='⏸ 暂停';
+  viewMode='orbit';
+  el('lvNo').textContent='LEVEL 0'+(level+1);
+  el('lvName').textContent=L.name;
+  el('lvDesc').textContent=L.desc;
+  el('lvBrief').textContent=L.brief;
+
+  makeGrid();
+  bot={x:cellX(16),y:cellY(18),a:-Math.PI/2,v:0,w:0,
+       conf:1,target:null,path:null,pi:0,state:'IDLE',stateT:0,
+       arm:0,armPhase:0,carried:null,hitCooldown:0,stopCooldown:0,
+       askCooldown:0,pen:0,noise:0,loss:0,frontDist:130,dockT:0};
+
+  /* 随机陷阱（避开起点和设施） */
+  function scatter(kind,count){
+    for(var i=0;i<count;i++){
+      for(var k=0;k<80;k++){
+        var x=ri(3,GW-4),y=ri(4,GH-4);
+        if(isFacility(x,y)||block[y][x]||grid[y][x]!==MAT.NORMAL||cable[y][x])continue;
+        if(dist(cellX(x),cellY(y),bot.x,bot.y)<85)continue;
+        paintCells(kind,x,y,0);break;
+      }
+    }
+  }
+  scatter('glass',L.glass);scatter('carpet',L.carpet);scatter('mirror',L.mirror);
+  scatter('glare',L.glare);scatter('cable',L.cables);scatter('block',L.blocks);
+
+  /* 任务物体 */
+  items=[];var id=0;
+  for(var i=0;i<L.debris;i++){
+    var c=freeCell(3,GW-4,5,GH-3);
+    items.push({id:id++,type:'debris',x:cellX(c.x)+rnd(-5,5),y:cellY(c.y)+rnd(-5,5),done:false,spin:rnd(0,6)});
+  }
+  for(var i=0;i<L.books;i++){
+    var c=freeCell(4,GW-6,6,GH-4);
+    items.push({id:id++,type:'book',x:cellX(c.x),y:cellY(c.y),done:false,spin:0});
+  }
+  for(var i=0;i<L.bottles;i++){
+    var c=freeCell(4,GW-6,6,GH-4);
+    items.push({id:id++,type:'bottle',x:cellX(c.x),y:cellY(c.y),done:false,spin:0});
+  }
+  /* 保证物体不落在障碍/线缆上 */
+  items.forEach(function(it){
+    var x=gx(it.x),y=gy(it.y);
+    block[y][x]=0;cable[y][x]=0;
+  });
+
+  renderLvTabs();renderTasks();updateHUD();
+  log('关卡载入：<span class="info">'+L.name+'</span> · 机器人已自主开工','ok');
+  toast('LEVEL 0'+(level+1)+' · '+L.name+' · 随时布陷阱 / 贴标签 / 接管');
+}
+
+/* ---------- 射线投射：传感器欺骗的核心 ---------- */
+function castRay(ox,oy,ang,maxD){
+  var dx=Math.cos(ang),dy=Math.sin(ang),step=4;
+  var d=0,pen=0,noise=0,loss=0,seenGlass=false;
+  while(d<maxD){
+    d+=step;
+    var px=ox+dx*d,py=oy+dy*d;
+    var x=gx(px),y=gy(py);
+    if(x<0||x>=GW||y<0||y>=GH)return {d:d,real:true,kind:'wall',pen:pen,noise:noise,loss:loss};
+    var tg=tag[y][x],m=grid[y][x];
+    if(block[y][x]){
+      return {d:d,real:true,kind:'solid',pen:pen,noise:noise,loss:loss,x:px,y:py};
+    }
+    if(m===MAT.GLASS){
+      seenGlass=true;
+      if(tg===TAG.GUARD){
+        /* 人工贴了防撞贴：玻璃对雷达可见 */
+        return {d:d,real:true,kind:'glass-tagged',pen:pen,noise:noise,loss:loss,x:px,y:py};
+      }
+      pen++;  /* 穿透，继续走 */
+      continue;
+    }
+    if(m===MAT.CARPET&&tg!==TAG.SAFE){
+      loss++; /* 回波衰减：读不出真实距离 */
+      return {d:maxD,real:false,kind:'loss',pen:pen,noise:noise,loss:loss,x:px,y:py};
+    }
+    if((m===MAT.MIRROR||m===MAT.GLARE)&&tg!==TAG.SAFE){
+      noise++;
+      var fake=clamp(d*(m===MAT.MIRROR?0.42:0.65)+rnd(-12,12),18,d);
+      return {d:fake,real:false,kind:m===MAT.MIRROR?'mirror-noise':'glare-noise',pen:pen,noise:noise,loss:loss,
+              x:ox+dx*fake,y:oy+dy*fake};
+    }
+  }
+  return {d:maxD,real:true,kind:'clear',pen:pen,noise:noise,loss:loss};
+}
+function sense(){
+  var N=120,maxD=132,out=[],pen=0,noise=0,loss=0;
+  for(var i=0;i<N;i++){
+    var a=bot.a-Math.PI+(i/N)*Math.PI*2;
+    var r=castRay(bot.x,bot.y,a,maxD);
+    r.a=a;out.push(r);pen+=r.pen;noise+=r.noise;loss+=r.loss;
+  }
+  rays=out;bot.pen=pen;bot.noise=noise;bot.loss=loss;
+  /* 前向扇区（±35°）读数 */
+  var f=castRay(bot.x,bot.y,bot.a,maxD);
+  bot.frontDist=f.d;
+  var m=grid[gy(bot.y)]&&grid[gy(bot.y)][gx(bot.x)]||0;
+  var tg=tag[gy(bot.y)]&&tag[gy(bot.y)][gx(bot.x)]||0;
+  var c=1;
+  if(m===MAT.CARPET&&tg!==TAG.SAFE)c-=0.36;
+  if(noise>6)c-=Math.min(0.3,noise*0.012);
+  if(pen>20)c-=0.12;
+  if(f.kind==='glass-tagged')c=Math.max(c,0.9);
+  bot.conf=clamp(c,0.12,1);
+  el('senDist').textContent=Math.round(bot.frontDist);
+  el('senPen').textContent=pen;
+  el('senNoise').textContent=noise;
+  el('senLoss').textContent=loss;
+}
+
+/* ---------- A* 路径规划（感知地图视角） ---------- */
+function isBlockedForAI(x,y){
+  if(x<1||x>=GW-1||y<1||y>=GH-1)return true;
+  if(block[y][x])return true;
+  if(tag[y][x]===TAG.GUARD)return true;       /* 贴了防撞贴 → 当作实体绕开 */
+  if(grid[y][x]===MAT.CARPET&&tag[y][x]!==TAG.SAFE)return true;
+  return false;
+}
+function astar(sx,sy,tx,ty){
+  if(isBlockedForAI(tx,ty))return null;
+  var key=function(x,y){return y*GW+x;};
+  var open=[{x:sx,y:sy,g:0,f:0}],best={},prev={},closed={};
+  best[key(sx,sy)]=0;
+  var dirs=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+  var iter=0;
+  while(open.length&&iter++<2600){
+    open.sort(function(a,b){return a.f-b.f;});
+    var cur=open.shift(),ck=key(cur.x,cur.y);
+    if(closed[ck])continue;closed[ck]=1;
+    if(cur.x===tx&&cur.y===ty){
+      var path=[],k=ck;
+      while(k!==undefined){path.unshift({x:k%GW,y:Math.floor(k/GW)});k=prev[k];}
+      return path;
+    }
+    for(var i=0;i<dirs.length;i++){
+      var nx=cur.x+dirs[i][0],ny=cur.y+dirs[i][1];
+      if(isBlockedForAI(nx,ny))continue;
+      if(dirs[i][0]&&dirs[i][1]){
+        if(isBlockedForAI(cur.x+dirs[i][0],cur.y)||isBlockedForAI(cur.x,cur.y+dirs[i][1]))continue;
+      }
+      var nk=key(nx,ny);if(closed[nk])continue;
+      var cost=best[ck]+dirs[i][2];
+      if(tag[ny][nx]===TAG.SAFE)cost*=0.9;
+      if(best[nk]===undefined||cost<best[nk]){
+        best[nk]=cost;prev[nk]=ck;
+        open.push({x:nx,y:ny,g:cost,f:cost+Math.hypot(tx-nx,ty-ny)});
+      }
+    }
+  }
+  return null;
+}
+/* ---------- 粒子 ---------- */
+function burst(x,y,color,n,spd){
+  for(var i=0;i<n;i++){
+    var a=rnd(0,Math.PI*2),s=rnd(0.3,1)*(spd||1.4);
+    particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(0.35,0.9),max:0.9,c:color,r:rnd(1.2,3.2)});
+  }
+}
+function updateParticles(dt){
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i];p.x+=p.vx*dt*60;p.y+=p.vy*dt*60;p.vx*=0.96;p.vy*=0.96;p.life-=dt;
+    if(p.life<=0)particles.splice(i,1);
+  }
+}
+
+/* ---------- 任务与决策 ---------- */
+function remaining(type){
+  var n=0;for(var i=0;i<items.length;i++)if(items[i].type===type&&!items[i].done)n++;return n;
+}
+function nearestItem(){
+  var best=null,bd=1e9;
+  for(var i=0;i<items.length;i++){
+    var it=items[i];if(it.done||bot.deliver===it)continue;
+    var d=dist(bot.x,bot.y,it.x,it.y);
+    if(d<bd){bd=d;best=it;}
+  }
+  return best;
+}
+function setTarget(tx,ty,label){
+  bot.target={x:tx,y:ty,label:label};
+  var s=astar(gx(bot.x),gy(bot.y),gx(tx),gy(ty));
+  bot.path=s;bot.pi=0;
+}
+function planNext(){
+  var it=nearestItem();
+  if(!it){bot.state='CLEAR';bot.target=null;bot.path=null;return finishLevel();}
+  setTarget(it.x,it.y,it.type);
+  bot.state='NAV';
+  log('锁定目标 <span class="info">'+(it.type==='debris'?'碎垃圾':it.type==='book'?'书本':'瓶子')+'</span> · 规划 '+((bot.path&&bot.path.length)||0)+' 格');
+}
+function completeItem(it){
+  it.done=true;
+  var base=it.type==='debris'?10:25;
+  var gain=base*combo;
+  combo=Math.min(5,combo+1);
+  addScore(gain);
+  burst(it.x,it.y,it.type==='debris'?'#5de0d0':it.type==='book'?'#6ee7ff':'#ff8f7a',14,1.6);
+  SFX[it.type==='debris'?'vacuum':'grab']();
+  log('<span class="ok">✓ 完成 '+it.type+' · +'+gain+' (连击 ×'+combo+')</span>','ok');
+  renderTasks();
+  if(remaining('debris')+remaining('book')+remaining('bottle')===0){
+    finishLevel();
+  }else{
+    bot.state='IDLE';
+  }
+}
+function finishLevel(){
+  if(finished)return;
+  finished=true;paused=true;started=false;
+  var L=LEVELS[level];
+  var star=incidents===0&&humanFixes<=2?3:(incidents<=3?2:1);
+  var timeBonus=Math.max(0,Math.round((L.limit-elapsed)*2));
+  addScore(timeBonus);
+  SFX.done();
+  log('<span class="ok">★ 关卡完成 · '+star+' 星 · 时间奖励 +'+timeBonus+'</span>','ok');
+  toast('LEVEL 0'+(level+1)+' 完成 · '+star+'★ · 总分 '+score+' · 下次点击「重开本关」或切换关卡');
+  saveRecord(star);
+  try{
+    var cleared=JSON.parse(localStorage.getItem('arena_cleared')||'[]');
+    if(cleared.indexOf(level)<0){cleared.push(level);localStorage.setItem('arena_cleared',JSON.stringify(cleared));}
+  }catch(e){}
+  renderLvTabs();
+}
+function saveRecord(star){
+  try{
+    var arr=JSON.parse(localStorage.getItem('arena_scores')||'[]');
+    arr.push({lv:level+1,name:LEVELS[level].name,score:score,t:+elapsed.toFixed(1),inc:incidents,fix:humanFixes,star:star,ts:Date.now()});
+    arr.sort(function(a,b){return b.score-a.score;});
+    arr=arr.slice(0,8);
+    localStorage.setItem('arena_scores',JSON.stringify(arr));
+    renderBoard();
+  }catch(e){}
+}
+function renderBoard(){
+  try{
+    var arr=JSON.parse(localStorage.getItem('arena_scores')||'[]');
+    if(!arr.length){el('board').innerHTML='<div class="row"><span>暂无记录</span><span>完成一关即上榜</span></div>';return;}
+    el('board').innerHTML=arr.map(function(r,i){
+      return '<div class="row"><span>'+(i+1)+'. L'+r.lv+' '+r.name+' '+('★'.repeat(r.star))+'</span><b>'+r.score+' / '+r.t+'s</b></div>';
+    }).join('');
+  }catch(e){}
+}
+function incident(kind,msg,cost){
+  incidents++;combo=1;addScore(cost);
+  burst(bot.x+Math.cos(bot.a)*10,bot.y+Math.sin(bot.a)*10,'#ff7a8a',12,1.9);
+  SFX.hit();
+  log('<span class="err">✗ '+msg+' · -'+cost+'</span>','err');
+  toast('⚠ '+msg+' · -'+cost+' 分');
+  if(kind==='tangle'){
+    bot.state='STUCK';bot.v=0;bot.w=0;
+    bot.stopCooldown=0;
+    log('<span class="warn">滚刷被线缆缠绕 · 请用「擦除」或右键剪断线缆救援</span>','warn');
+  }else if(kind==='stop'){
+    falseStops++;bot.v=0;bot.stopCooldown=1.4;
+    if(bot.askCooldown<=0&&bot.conf<0.62)openAsk('地毯回波丢失','悬崖传感器误判前方为落差，机器人已急停。请裁定是否安全。');
+  }else{
+    collisions++;bot.v=0;bot.a=norm(bot.a+Math.PI*0.35);
+    bot.hitCooldown=0.8;
+  }
+}
+function openAsk(title,desc){
+  if(ask||finished)return;
+  ask={title:title,desc:desc,t:elapsed};
+  el('askTitle').textContent='⚠ '+title+' · 请求人工裁定';
+  el('askDesc').textContent=desc;
+  el('askBox').classList.add('show');
+  bot.state='ASK';bot.v=0;
+  bot.askCooldown=4;
+  SFX.ask();
+  log('<span class="warn">? 置信度 '+Math.round(bot.conf*100)+'% · 请求人工裁定</span>','warn');
+}
+function closeAsk(choice){
+  if(!ask)return;
+  el('askBox').classList.remove('show');
+  var x=gx(bot.x),y=gy(bot.y);
+  humanFixes++;addScore(choice==='ignore'?1:2);
+  if(choice==='yes'){
+    tag[y][x]=TAG.SAFE;bot.conf=0.98;
+    log('<span class="ok">人工裁定：安全 · 已贴安全标，置信度恢复</span>','ok');
+    toast('✔ 已贴安全标 · 人工介入 -2');
+  }else if(choice==='no'){
+    tag[y][x]=TAG.GUARD;bot.conf=0.95;
+    log('<span class="warn">人工裁定：危险 · 已写入局部障碍地图，重新规划</span>','warn');
+    toast('✘ 已标记危险并重规划 · 人工介入 -2');
+    if(!manual&&bot.target)setTarget(bot.target.x,bot.target.y,bot.target.label);
+  }else{
+    bot.conf=0.65;bot.askCooldown=4;
+    log('忽略求助 · 继续原策略','warn');
+  }
+  ask=null;bot.state='NAV';
+  SFX.tag();
+}
+
+/* ---------- 机器人更新 ---------- */
+function updateBot(dt){
+  if(!started||paused||finished)return;
+  elapsed+=dt;
+  bot.hitCooldown=Math.max(0,bot.hitCooldown-dt);
+  bot.stopCooldown=Math.max(0,bot.stopCooldown-dt);
+  bot.askCooldown=Math.max(0,bot.askCooldown-dt);
+  senseAccum+=dt;replanAccum+=dt;
+  if(senseAccum>=0.05){senseAccum=0;sense();}
+  if(ask)return;
+
+  /* 线缆缠绕：检查所处格 */
+  var cx=gx(bot.x),cy=gy(bot.y);
+  if(cable[cy]&&cable[cy][cx]){
+    if(bot.state!=='STUCK')incident('tangle','线缆缠住滚刷',10);
+    bot.state='STUCK';bot.v=0;bot.w=0;
+    return;
+  }else if(bot.state==='STUCK'){
+    bot.state='NAV';log('<span class="ok">线缆已剪断 · 恢复自主</span>','ok');
+    if(!manual&&bot.target)setTarget(bot.target.x,bot.target.y,bot.target.label);
+  }
+
+  /* 驱动 */
+  if(manual){
+    var fwd=(keys.w?1:0)-(keys.s?1:0);
+    var turn=(keys.d?1:0)-(keys.a?1:0);
+    bot.v+=((fwd*1.65)-bot.v)*Math.min(1,dt*8);
+    bot.w+=((turn*2.4)-bot.w)*Math.min(1,dt*10);
+    bot.state='MANUAL';
+  }else{
+    if((bot.state==='NAV'||bot.state==='DELIVER')&&bot.target){
+      if(replanAccum>=0.45){
+        replanAccum=0;
+        var s=astar(gx(bot.x),gy(bot.y),gx(bot.target.x),gy(bot.target.y));
+        if(s){bot.path=s;bot.pi=0;}
+      }
+      var dest=bot.path&&bot.path[bot.pi];
+      if(!dest){
+        /* 直接朝目标微调 */
+        var da=norm(Math.atan2(bot.target.y-bot.y,bot.target.x-bot.x)-bot.a);
+        bot.w=clamp(da*3,-2.2,2.2);
+        bot.v=Math.abs(da)>0.55?0.25:1.15;
+      }else{
+        var px=cellX(dest.x),py=cellY(dest.y);
+        if(dist(bot.x,bot.y,px,py)<10&&bot.pi<(bot.path.length-1)){bot.pi++;}
+        var tx=cellX(bot.path[bot.pi].x),ty=cellY(bot.path[bot.pi].y);
+        var want=Math.atan2(ty-bot.y,tx-bot.x);
+        var diff=norm(want-bot.a);
+        bot.w=clamp(diff*4.6,-3.4,3.4);
+        bot.v=Math.abs(diff)>1.0?0.48:(Math.abs(diff)>0.45?1.2:2.1);
+      }
+      if(bot.stopCooldown>0)bot.v=0;
+      /* 置信度骤降 → 主动求助 */
+      if(bot.conf<0.46&&bot.askCooldown<=0&&bot.stopCooldown<=0){
+        openAsk('感知置信度不足','前方回波异常（穿透 '+bot.pen+' / 杂波 '+bot.noise+' / 丢波 '+bot.loss+'），请确认是否继续。');
+        return;
+      }
+    }else if(bot.state==='IDLE'){
+      bot.v=0;bot.w=0;planNext();
+    }else{
+      bot.v=0;bot.w=0;
+    }
+  }
+
+  /* 非完整性运动学积分 */
+  bot.a=norm(bot.a+bot.w*dt);
+  var nx=bot.x+Math.cos(bot.a)*bot.v*dt*60*0.92;
+  var ny=bot.y+Math.sin(bot.a)*bot.v*dt*60*0.92;
+  nx=clamp(nx,CELL+10,CW-CELL-10);ny=clamp(ny,CELL+10,CH-CELL-10);
+
+  /* 物理碰撞：实体 + 未贴防撞贴的玻璃 */
+  var R=9;
+  var hitSolid=false,hitGlass=false;
+  var check=[[nx+R,bot.y],[nx-R,bot.y],[nx,bot.y+R],[nx,bot.y-R],[nx,bot.y]];
+  for(var i=0;i<check.length;i++){
+    var x=gx(check[i][0]),y=gy(check[i][1]);
+    if(x<0||x>=GW||y<0||y>=GH){hitSolid=true;break;}
+    if(block[y][x]||tag[y][x]===TAG.GUARD){hitSolid=true;break;}
+    if(grid[y][x]===MAT.GLASS&&tag[y][x]!==TAG.GUARD){hitGlass=true;}
+  }
+  if(bot.hitCooldown<=0&&(hitSolid||hitGlass)){
+    incident('hit',hitGlass?'撞上透明玻璃（雷达穿透未预警）':'碰撞实体障碍',8);
+    nx=bot.x;ny=bot.y;
+  }else{
+    bot.x=nx;bot.y=ny;
+  }
+
+  /* 任务物体判定 */
+  for(var i=0;i<items.length;i++){
+    var it=items[i];if(it.done||bot.deliver===it)continue;
+    var d=dist(bot.x,bot.y,it.x,it.y);
+    if(d<21){
+      if(it.type==='debris'){
+        bot.armPhase=0.35;completeItem(it);
+      }else{
+        /* 大件：机械臂抓取并送往目标，途中不再重复触发 */
+        var dest=it.type==='book'?SHELF_DROP:BIN_DROP;
+        bot.carried=it;bot.arm=1;bot.armPhase=0.7;
+        it.dropX=cellX(dest.x);it.dropY=cellY(dest.y);
+        bot.deliver=it;
+        bot.state='DELIVER';
+        SFX.grab();
+        log('<span class="info">机械臂抓取 '+it.type+'</span> · 送往'+(it.type==='book'?'书架第三层':'垃圾桶'));
+        setTarget(it.dropX,it.dropY,it.type);
+        break;
+      }
+    }
+  }
+  /* 携带物跟随机器人 */
+  if(bot.deliver){
+    bot.deliver.x=bot.x-Math.cos(bot.a)*4;
+    bot.deliver.y=bot.y-Math.sin(bot.a)*4;
+    if(dist(bot.x,bot.y,bot.deliver.dropX,bot.deliver.dropY)<28){
+      var obj=bot.deliver;bot.deliver=null;bot.carried=null;bot.arm=0;
+      completeItem(obj);
+    }
+  }
+  bot.armPhase=Math.max(0,bot.armPhase-dt);
+  bot.arm=Math.max(0,bot.arm-dt*0.25);
+  updateParticles(dt);
+  updateHUD();
+}
+
+/* ---------- 渲染 ---------- */
+function drawWorld(){
+  ctx.clearRect(0,0,CW,CH);
+  ctx.save();
+  if(viewMode==='first'){
+    var z=1.9;
+    ctx.translate(CW/2,CH/2);
+    ctx.scale(z,z);
+    ctx.rotate(-bot.a-Math.PI/2);
+    ctx.translate(-bot.x,-bot.y);
+  }
+  /* 地板 */
+  ctx.fillStyle='#0a1428';ctx.fillRect(0,0,CW,CH);
+  ctx.strokeStyle='rgba(110,160,225,.11)';ctx.lineWidth=1;
+  ctx.beginPath();
+  for(var x=0;x<=GW;x++){ctx.moveTo(x*CELL+.5,0);ctx.lineTo(x*CELL+.5,CH);}
+  for(var y=0;y<=GH;y++){ctx.moveTo(0,y*CELL+.5);ctx.lineTo(CW,y*CELL+.5);}
+  ctx.stroke();
+
+  /* 材质 */
+  for(var y=0;y<GH;y++)for(var x=0;x<GW;x++){
+    var m=grid[y][x],px=x*CELL,py=y*CELL,tg=tag[y][x];
+    if(m===MAT.GLASS){
+      ctx.fillStyle='rgba(110,231,255,.11)';ctx.fillRect(px,py,CELL,CELL);
+      ctx.strokeStyle='rgba(110,231,255,.55)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(px+3,py+CELL-3);ctx.lineTo(px+CELL-3,py+3);ctx.stroke();
+    }else if(m===MAT.CARPET){
+      ctx.fillStyle='rgba(28,22,48,.92)';ctx.fillRect(px,py,CELL,CELL);
+      ctx.strokeStyle='rgba(182,155,255,.16)';ctx.lineWidth=1;ctx.strokeRect(px+2,py+2,CELL-4,CELL-4);
+    }else if(m===MAT.MIRROR){
+      var g=ctx.createLinearGradient(px,py,px+CELL,py+CELL);
+      g.addColorStop(0,'rgba(194,208,238,.36)');g.addColorStop(.5,'rgba(110,231,255,.16)');g.addColorStop(1,'rgba(255,255,255,.34)');
+      ctx.fillStyle=g;ctx.fillRect(px,py,CELL,CELL);
+      ctx.strokeStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.moveTo(px+4,py+4);ctx.lineTo(px+CELL-4,py+4);ctx.stroke();
+    }else if(m===MAT.GLARE){
+      var gg=ctx.createRadialGradient(px+CELL/2,py+CELL/2,1,px+CELL/2,py+CELL/2,CELL*.8);
+      gg.addColorStop(0,'rgba(255,232,170,.48)');gg.addColorStop(1,'rgba(243,199,133,0)');
+      ctx.fillStyle=gg;ctx.fillRect(px,py,CELL,CELL);
+    }
+    if(cable[y][x]){
+      ctx.strokeStyle='#b69bff';ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.moveTo(px+2,py+CELL*.6);
+      ctx.bezierCurveTo(px+CELL*.35,py+4,px+CELL*.65,py+CELL-4,px+CELL-2,py+CELL*.4);
+      ctx.stroke();
+    }
+    if(block[y][x]){
+      ctx.fillStyle='rgba(255,122,138,.28)';ctx.fillRect(px+1,py+1,CELL-2,CELL-2);
+      ctx.strokeStyle='rgba(255,122,138,.7)';ctx.lineWidth=1;ctx.strokeRect(px+1.5,py+1.5,CELL-3,CELL-3);
+    }
+    if(tg===TAG.GUARD){
+      ctx.strokeStyle='#5de0d0';ctx.lineWidth=1.8;ctx.setLineDash([4,3]);
+      ctx.strokeRect(px+2,py+2,CELL-4,CELL-4);ctx.setLineDash([]);
+      ctx.fillStyle='#5de0d0';ctx.font='9px monospace';ctx.fillText('⊘',px+8,py+17);
+    }else if(tg===TAG.SAFE){
+      ctx.strokeStyle='rgba(243,199,133,.8)';ctx.lineWidth=1.4;
+      ctx.strokeRect(px+3,py+3,CELL-6,CELL-6);
+      ctx.fillStyle='#f3c785';ctx.font='9px monospace';ctx.fillText('✓',px+9,py+17);
+    }
+  }
+
+  /* 固定设施 */
+  drawFacility(SHELF,'#f3c785','书架 · 第三层');
+  drawFacility(BIN,'#5de0d0','垃圾桶');
+  drawFacility(DOCK,'#6ee7ff','充电座');
+  /* 投放点 */
+  ctx.strokeStyle='rgba(243,199,133,.65)';ctx.lineWidth=1.4;ctx.setLineDash([5,4]);
+  ctx.strokeRect(SHELF_DROP.x*CELL-9,SHELF_DROP.y*CELL-9,18,18);
+  ctx.strokeStyle='rgba(93,224,208,.65)';
+  ctx.strokeRect(BIN_DROP.x*CELL-9,BIN_DROP.y*CELL-9,18,18);
+  ctx.setLineDash([]);
+
+  /* 规划路径 */
+  if(bot.path&&!manual&&bot.state==='NAV'){
+    ctx.strokeStyle='rgba(110,231,255,.58)';ctx.lineWidth=2;ctx.setLineDash([6,5]);
+    ctx.beginPath();ctx.moveTo(bot.x,bot.y);
+    for(var i=bot.pi;i<bot.path.length;i++)ctx.lineTo(cellX(bot.path[i].x),cellY(bot.path[i].y));
+    ctx.stroke();ctx.setLineDash([]);
+  }
+
+  /* 任务物体 */
+  for(var i=0;i<items.length;i++){
+    var it=items[i];if(it.done)continue;
+    ctx.save();ctx.translate(it.x,it.y);
+    if(it.type==='debris'){
+      ctx.fillStyle='#5de0d0';ctx.shadowColor='#5de0d0';ctx.shadowBlur=8;
+      ctx.beginPath();ctx.arc(0,0,4,0,6.28);ctx.fill();
+      ctx.fillStyle='rgba(93,224,208,.45)';ctx.beginPath();ctx.arc(5,-3,2.4,0,6.28);ctx.fill();
+      ctx.beginPath();ctx.arc(-4,3,2,0,6.28);ctx.fill();
+    }else if(it.type==='book'){
+      ctx.fillStyle='#6ee7ff';ctx.shadowColor='#6ee7ff';ctx.shadowBlur=10;
+      ctx.fillRect(-9,-11,18,22);
+      ctx.fillStyle='#e8f4ff';ctx.fillRect(-6,-9,12,18);
+      ctx.fillStyle='#6ee7ff';ctx.fillRect(-6,-9,3,18);
+    }else{
+      ctx.fillStyle='#ff8f7a';ctx.shadowColor='#ff8f7a';ctx.shadowBlur=10;
+      ctx.fillRect(-5,-8,10,17);
+      ctx.fillStyle='#ffd0c4';ctx.fillRect(-3.5,-13,7,6);
+      ctx.fillStyle='#8fa2c8';ctx.fillRect(-4,-15,8,3);
+    }
+    ctx.restore();
+    if(bot.target&&bot.target.label===it.type){
+      ctx.strokeStyle='rgba(243,199,133,.8)';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.arc(it.x,it.y,15+Math.sin(elapsed*5)*2,0,6.28);ctx.stroke();
+    }
+  }
+
+  /* 雷达射线 */
+  if(rays.length){
+    for(var i=0;i<rays.length;i++){
+      var r=rays[i],forward=Math.abs(norm(r.a-bot.a))<1.05;
+      var x2=bot.x+Math.cos(r.a)*r.d,y2=bot.y+Math.sin(r.a)*r.d;
+      ctx.beginPath();ctx.moveTo(bot.x,bot.y);
+      if(r.kind==='loss'){
+        ctx.strokeStyle='rgba(182,155,255,.28)';ctx.setLineDash([2,4]);
+      }else if(r.kind==='mirror-noise'||r.kind==='glare-noise'){
+        ctx.strokeStyle='rgba(243,199,133,.48)';
+      }else if(r.pen>0){
+        ctx.strokeStyle=forward?'rgba(110,231,255,.72)':'rgba(110,231,255,.20)';
+        ctx.setLineDash([4,3]);
+      }else{
+        ctx.strokeStyle=forward?'rgba(110,231,255,.52)':'rgba(110,231,255,.14)';
+      }
+      ctx.lineWidth=forward?1.3:0.8;
+      ctx.stroke();ctx.setLineDash([]);
+      if(forward&&r.real&&r.kind!=='clear'&&r.d<130){
+        ctx.fillStyle=r.kind==='glass-tagged'?'#5de0d0':'#6ee7ff';
+        ctx.fillRect(x2-1.5,y2-1.5,3,3);
+      }
+    }
+    /* 旋转扫描亮线 */
+    var sa=elapsed*3.2;
+    var sg=ctx.createRadialGradient(bot.x,bot.y,2,bot.x,bot.y,132);
+    sg.addColorStop(0,'rgba(110,231,255,.20)');sg.addColorStop(1,'rgba(110,231,255,0)');
+    ctx.fillStyle=sg;ctx.beginPath();ctx.moveTo(bot.x,bot.y);
+    ctx.arc(bot.x,bot.y,132,sa-0.32,sa);ctx.closePath();ctx.fill();
+  }
+
+  /* 粒子 */
+  for(var i=0;i<particles.length;i++){
+    var p=particles[i];
+    ctx.globalAlpha=clamp(p.life/p.max,0,1);
+    ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.28);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  if(viewMode==='orbit')drawBot();
+  ctx.restore();
+
+  if(viewMode==='first')drawHUD();
+}
+function drawFacility(r,color,label){
+  var px=r.x*CELL,py=r.y*CELL,w=r.w*CELL,h=r.h*CELL;
+  ctx.fillStyle='rgba(20,34,64,.92)';ctx.fillRect(px,py,w,h);
+  ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.strokeRect(px+1,py+1,w-2,h-2);
+  if(label==='书架 · 第三层'){
+    ctx.strokeStyle='rgba(243,199,133,.55)';ctx.lineWidth=1;
+    for(var i=1;i<3;i++){ctx.beginPath();ctx.moveTo(px+3,py+h*i/3);ctx.lineTo(px+w-3,py+h*i/3);ctx.stroke();}
+    var colors=['#6ee7ff','#f3c785','#ff8f7a','#b69bff','#5de0d0'];
+    for(var k=0;k<7;k++){
+      ctx.fillStyle=colors[k%colors.length];
+      ctx.fillRect(px+8+k*18,py+4,11,12);
+    }
+  }else if(label==='垃圾桶'){
+    ctx.fillStyle='rgba(93,224,208,.22)';ctx.fillRect(px+6,py+6,w-12,h-12);
+    ctx.strokeStyle='#5de0d0';ctx.beginPath();ctx.ellipse(px+w/2,py+8,w/2-8,4,0,0,6.28);ctx.stroke();
+  }else{
+    ctx.fillStyle='rgba(110,231,255,.18)';ctx.fillRect(px+8,py+8,w-16,h-16);
+    ctx.strokeStyle='#6ee7ff';ctx.beginPath();ctx.arc(px+w/2,py+h/2,9,0,6.28);ctx.stroke();
+  }
+  ctx.fillStyle=color;ctx.font='10px "PingFang SC",sans-serif';
+  ctx.fillText(label,px+4,py+h+13);
+}
+function drawBot(){
+  var x=bot.x,y=bot.y,a=bot.a;
+  ctx.save();ctx.translate(x,y);ctx.rotate(a);
+  /* 前向扇形 */
+  var cone=ctx.createRadialGradient(0,0,4,0,0,70);
+  cone.addColorStop(0,'rgba(110,231,255,.22)');cone.addColorStop(1,'rgba(110,231,255,0)');
+  ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,70,-0.55,0.55);ctx.closePath();ctx.fill();
+  /* 机身 */
+  ctx.fillStyle='#1b2b4d';ctx.strokeStyle='#6ee7ff';ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.arc(0,0,12,0,6.28);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e8f1ff';ctx.beginPath();ctx.arc(0,0,7,0,6.28);ctx.fill();
+  ctx.fillStyle='#0a1428';ctx.beginPath();ctx.arc(0,0,3.2,0,6.28);ctx.fill();
+  /* 前灯 */
+  ctx.fillStyle='#f3c785';ctx.fillRect(9,-3,4,6);
+  /* 机械臂 */
+  if(bot.arm>0.02||bot.armPhase>0){
+    var ext=Math.max(bot.arm,bot.armPhase>0?1:0);
+    ctx.strokeStyle='#f3c785';ctx.lineWidth=3;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(9+ext*9,-6-ext*4);ctx.lineTo(16+ext*13,2+ext*3);ctx.stroke();
+    ctx.fillStyle='#ff7a8a';
+    ctx.beginPath();ctx.arc(16+ext*13,2+ext*3,2.5,0,6.28);ctx.fill();
+  }
+  ctx.restore();
+  /* 置信度环 */
+  ctx.strokeStyle='rgba(110,231,255,.16)';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(x,y,16,0,6.28);ctx.stroke();
+  ctx.strokeStyle=bot.conf>0.7?'#5de0d0':(bot.conf>0.45?'#f3c785':'#ff7a8a');
+  ctx.beginPath();ctx.arc(x,y,16,-Math.PI/2,-Math.PI/2+bot.conf*6.28);ctx.stroke();
+  if(bot.state==='ASK'||bot.state==='STUCK'){
+    ctx.fillStyle=bot.state==='STUCK'?'#ff7a8a':'#f3c785';
+    ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+    ctx.fillText(bot.state==='STUCK'?'✂':'?',x,y-24);
+    ctx.textAlign='left';
+  }
+}
+function drawHUD(){
+  ctx.save();
+  ctx.strokeStyle='rgba(110,231,255,.55)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(CW/2-14,CH/2);ctx.lineTo(CW/2-5,CH/2);
+  ctx.moveTo(CW/2+5,CH/2);ctx.lineTo(CW/2+14,CH/2);
+  ctx.moveTo(CW/2,CH/2-14);ctx.lineTo(CW/2,CH/2-5);
+  ctx.moveTo(CW/2,CH/2+5);ctx.lineTo(CW/2,CH/2+14);ctx.stroke();
+  /* 顶部雷达条 */
+  ctx.fillStyle='rgba(8,16,34,.78)';ctx.fillRect(14,14,260,74);
+  ctx.strokeStyle='rgba(110,231,255,.35)';ctx.strokeRect(14,14,260,74);
+  ctx.fillStyle='#6ee7ff';ctx.font='10px monospace';
+  ctx.fillText('FIRST-PERSON SENSOR VIEW  /  LIDAR 120 RAY',24,30);
+  ctx.fillStyle='#a9bddc';
+  ctx.fillText('DIST '+Math.round(bot.frontDist)+'px   CONF '+Math.round(bot.conf*100)+'%',24,48);
+  ctx.fillText('PEN '+bot.pen+'   NOISE '+bot.noise+'   LOSS '+bot.loss,24,64);
+  ctx.fillStyle='#f3c785';ctx.fillText('HEADING '+Math.round(bot.a*180/Math.PI)+'°',24,80);
+  /* 识别框 */
+  for(var i=0;i<items.length;i++){
+    var it=items[i];if(it.done)continue;
+    var d=dist(bot.x,bot.y,it.x,it.y);if(d>120)continue;
+    var da=norm(Math.atan2(it.y-bot.y,it.x-bot.x)-bot.a);
+    if(Math.abs(da)>0.7)continue;
+    var sx=CW/2+Math.sin(da)*220,sy=CH/2-d*1.4;
+    ctx.strokeStyle=it.type==='debris'?'#5de0d0':it.type==='book'?'#6ee7ff':'#ff8f7a';
+    ctx.strokeRect(sx-22,sy-22,44,44);
+    ctx.fillStyle=ctx.strokeStyle;ctx.font='10px monospace';
+    ctx.fillText(it.type.toUpperCase()+' '+Math.round(bot.conf*100)+'%',sx-22,sy-28);
+  }
+  ctx.restore();
+}
+
+/* ---------- UI 更新 ---------- */
+function renderLvTabs(){
+  var done=[];try{done=JSON.parse(localStorage.getItem('arena_cleared')||'[]');}catch(e){}
+  el('lvTabs').innerHTML=LEVELS.map(function(L,i){
+    return '<div class="lv-tab '+(i===level?'on':'')+' '+(done.indexOf(i)>=0?'clear':'')+'" data-lv="'+i+'">0'+(i+1)+'</div>';
+  }).join('');
+  Array.prototype.forEach.call(el('lvTabs').children,function(b){
+    b.onclick=function(){loadLevel(+b.dataset.lv);};
+  });
+}
+function renderTasks(){
+  var d=remaining('debris'),b=remaining('book'),t=remaining('bottle');
+  el('taskChips').innerHTML=
+    '<span class="task-chip '+(d===0?'done':'')+'">碎垃圾 <b>'+d+'</b></span>'+
+    '<span class="task-chip '+(b===0?'done':'')+'">书本 <b>'+b+'</b></span>'+
+    '<span class="task-chip '+(t===0?'done':'')+'">瓶子 <b>'+t+'</b></span>';
+  var total=LEVELS[level].debris+LEVELS[level].books+LEVELS[level].bottles;
+  var left=d+b+t;
+  el('progV').textContent=(total-left)+' / '+total;
+  el('progBar').style.width=(total?((total-left)/total*100):0)+'%';
+}
+function updateHUD(){
+  el('scoreV').textContent=score;
+  el('timeV').textContent=elapsed.toFixed(1)+'s';
+  el('comboV').textContent='×'+combo;
+  el('incV').textContent=incidents;
+  var pct=Math.round(bot.conf*100);
+  el('confV').textContent=pct+'%';
+  el('confBar').style.width=pct+'%';
+  el('confBar').style.background=bot.conf>0.7?'var(--mint)':(bot.conf>0.45?'var(--gold)':'var(--coral)');
+  var badge=el('modeBadge');
+  badge.textContent=ask?'ASK':(bot.state==='STUCK'?'STUCK':(paused?'PAUSE':(manual?'MANUAL':(finished?'CLEAR':'AUTO'))));
+  badge.style.color=ask||bot.state==='STUCK'?'var(--coral)':(manual?'var(--gold)':(paused?'var(--muted)':'var(--mint)'));
+  el('fpsTxt').textContent=(manual?'MANUAL':'AUTO')+' · '+bot.state+' · '+(viewMode==='first'?'FPV':'ORBIT');
+}
+
+/* ---------- 输入交互 ---------- */
+function canvasPoint(e){
+  var r=canvas.getBoundingClientRect();
+  var sx=(e.clientX-r.left)/r.width*CW,sy=(e.clientY-r.top)/r.height*CH;
+  if(viewMode==='first'){
+    var dx=sx-CW/2,dy=sy-CH/2,z=1.9,ang=bot.a+Math.PI/2;
+    var ca=Math.cos(ang),sa=Math.sin(ang);
+    return {x:bot.x+(dx*ca-dy*sa)/z,y:bot.y+(dx*sa+dy*ca)/z};
+  }
+  return {x:sx,y:sy};
+}
+var painting=false,eraseOverride=false;
+canvas.addEventListener('contextmenu',function(e){e.preventDefault();});
+canvas.addEventListener('pointerdown',function(e){
+  e.preventDefault();
+  if(!started&&!finished)paused=false;started=true;
+  painting=true;eraseOverride=(e.button===2);
+  paintAt(e);
+  try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+});
+canvas.addEventListener('pointermove',function(e){if(painting)paintAt(e);});
+canvas.addEventListener('pointerup',function(){painting=false;});
+canvas.addEventListener('pointercancel',function(){painting=false;});
+function paintAt(e){
+  var p=canvasPoint(e),x=gx(p.x),y=gy(p.y);
+  if(x<1||x>=GW-1||y<1||y>=GH-1)return;
+  var t=eraseOverride?'erase':tool;
+  paintCells(t,x,y,0);
+  /* 剪断线缆 / 移除障碍 → 触发重规划 */
+  if(t==='erase'&&!manual&&bot.target)setTarget(bot.target.x,bot.target.y,bot.target.label);
+  if(t==='tagGuard'||t==='tagSafe'){SFX.tag();toast(t==='tagGuard'?'已贴防撞贴 · 雷达现在能看见玻璃':'已贴安全标 · 抑制误判');}
+  if(t==='glass'&&Math.random()<0.08)log('<span class="warn">现场新增透明玻璃 ( '+x+' , '+y+' )</span>','warn');
+}
+
+var ALL_TOOLS=Array.prototype.slice.call(el('paintTools').children)
+  .concat(Array.prototype.slice.call(el('tagTools').children));
+ALL_TOOLS.forEach(function(b){
+  b.onclick=function(){
+    tool=b.dataset.tool;
+    ALL_TOOLS.forEach(function(o){o.classList.toggle('on',o===b);});
+  };
+});
+el('takeBtn').onclick=function(){
+  if(finished){toast('本关已完成，请重开或切换关卡');return;}
+  manual=!manual;
+  if(!manual&&bot.target)setTarget(bot.target.x,bot.target.y,bot.target.label);
+  el('takeBtn').textContent=manual?'🤖 交还 AI':'✋ 手动接管';
+  started=true;paused=false;
+  log(manual?'<span class="warn">人工接管 · WASD / 方向键驾驶</span>':'<span class="ok">交还 AI · 恢复自主规划</span>',manual?'warn':'ok');
+  toast(manual?'已接管 · 用 WASD 或方向键开车':'已交还 AI');
+  updateHUD();
+};
+el('viewBtn').onclick=function(){
+  viewMode=viewMode==='orbit'?'first':'orbit';
+  el('viewBtn').textContent=viewMode==='first'?'◉ 切俯视角':'◉ 切第一人称';
+  toast(viewMode==='first'?'第一人称传感器视角':'俯视全局视角');
+  updateHUD();
+};
+el('pauseBtn').onclick=function(){
+  if(finished)return;
+  paused=!paused;started=started||!paused;
+  el('pauseBtn').textContent=paused?'▶ 继续':'⏸ 暂停';
+  updateHUD();
+};
+el('restartBtn').onclick=function(){loadLevel(level);};
+el('soundBtn').onclick=function(){
+  soundOn=!soundOn;el('soundBtn').textContent=soundOn?'🔊 音效：开':'🔇 音效：关';
+  if(soundOn)SFX.tag();
+};
+el('askYes').onclick=function(){closeAsk('yes');};
+el('askNo').onclick=function(){closeAsk('no');};
+el('askIgnore').onclick=function(){closeAsk('ignore');};
+
+window.addEventListener('keydown',function(e){
+  var k=e.key.toLowerCase();
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].indexOf(k)>=0){
+    e.preventDefault();
+    if(!started&&!finished){started=true;paused=false;}
+    if(!manual&&!finished&&!ask){manual=true;el('takeBtn').textContent='🤖 交还 AI';log('<span class="warn">方向键触发 · 已切换人工接管</span>','warn');}
+  }
+  if(k==='w'||k==='arrowup')keys.w=1;
+  if(k==='s'||k==='arrowdown')keys.s=1;
+  if(k==='a'||k==='arrowleft')keys.a=1;
+  if(k==='d'||k==='arrowright')keys.d=1;
+  if(k===' '){e.preventDefault();el('pauseBtn').click();}
+  if(k==='r'){loadLevel(level);}
+});
+window.addEventListener('keyup',function(e){
+  var k=e.key.toLowerCase();
+  if(k==='w'||k==='arrowup')keys.w=0;
+  if(k==='s'||k==='arrowdown')keys.s=0;
+  if(k==='a'||k==='arrowleft')keys.a=0;
+  if(k==='d'||k==='arrowright')keys.d=0;
+});
+
+/* ---------- 主循环 ---------- */
+function loop(ts){
+  var dt=lastFrame?Math.min(0.05,(ts-lastFrame)/1000):0.016;
+  lastFrame=ts;
+  updateBot(dt);
+  drawWorld();
+  requestAnimationFrame(loop);
+}
+
+loadLevel(0);
+renderBoard();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
